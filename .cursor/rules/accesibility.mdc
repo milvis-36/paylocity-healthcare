@@ -1,0 +1,259 @@
+---
+alwaysApply: false
+---
+# Web Accessibility Guidelines (Cursor Rules)
+
+These rules are written to drop into a `.cursorrules` or README and guide day-to-day development. They align with WCAG 2.2 (AA). Treat them as **non-negotiable defaults**.
+
+---
+
+## Principles (always apply)
+- **Use native HTML semantics first.** Only reach for ARIA if there’s no semantic element. *No ARIA is better than bad ARIA.*
+- **Keyboard is a first-class input.** Everything that works with a mouse/touch must work with a keyboard.
+- **Visible focus is mandatory.** Never remove outlines; make them obvious.
+- **Programmatic names matter.** Every interactive element needs an accessible name.
+- **Announce changes.** Users should be informed of results, errors, nav changes, and async updates.
+- **Contrast and size.** Respect AA contrast (text ≥ 4.5:1, large text ≥ 3:1, UI components/focus indicators ≥ 3:1).
+- **Motion sensitivity.** Provide reduced-motion alternatives and avoid auto-playing/frantic animations.
+- **Test like a user.** Keyboard first, screen reader quick passes, automated checks in CI.
+
+---
+
+## Landmarks & Structure
+- Each page has exactly one `<main>` and one `<h1>` that describes the page.
+- Use landmarks: `<header>`, `<nav>`, `<main>`, `<aside>`, `<footer>`.
+- Provide a “Skip to content” link as the first focusable element.
+
+```html
+<a class="skip-link" href="#main">Skip to content</a>
+<main id="main">…</main>
+```
+
+---
+
+## Keyboard & Focus Management
+- **Tab order** follows DOM order; do not micro-manage with `tabindex` except:
+  - `tabindex="0"` for custom widgets to join the order.
+  - `tabindex="-1"` for focus targets (e.g., headings after route changes).
+- **Never** use positive `tabindex`.
+- **Focus visible:** keep default outline or provide a clear replacement with ≥ 3:1 contrast.
+- **Focus traps:** dialogs/menus trap focus while open and restore it on close.
+
+```html
+<button aria-haspopup="dialog" aria-controls="settings-dialog" id="open">Settings</button>
+<div role="dialog" id="settings-dialog" aria-modal="true" aria-labelledby="dlg-title" hidden>
+  <h2 id="dlg-title">Settings</h2>
+  <!-- focusable content -->
+  <button id="close">Close</button>
+</div>
+```
+
+**React (modal focus & restore):**
+```tsx
+useEffect(() => {
+  if (!open) return;
+  const prev = document.activeElement as HTMLElement | null;
+  firstFocusable?.focus();
+  return () => prev?.focus();
+}, [open]);
+```
+
+---
+
+## Interactive Controls
+- Use native elements for native behaviors:
+  - Buttons → `<button>`, links → `<a href>`, forms → `<form>`.
+- Do **not** use `<div role="button">` unless absolutely necessary; if you must, add:
+  - `role="button"`, `tabindex="0"`, Space/Enter keyboard handlers, and focus styles.
+- Group related controls with `<fieldset>` and `<legend>`.
+
+---
+
+## Forms & Validation
+- Every input has a **visible `<label>`** connected via `for`/`id` or `aria-labelledby`.
+- Help/error text connected via `aria-describedby`.
+- Show errors inline, in text, **not only by color**. Set focus to the first error on submit.
+- Clearly indicate required fields (e.g., “(required)”), not only with `*`.
+
+```html
+<label for="email">Email</label>
+<input id="email" name="email" type="email" aria-describedby="email-hint email-error" required>
+<p id="email-hint">We’ll send updates here.</p>
+<p id="email-error" role="alert" hidden>Enter a valid email.</p>
+```
+
+---
+
+## Images, Icons, and Media
+- **Informative images:** concise, specific `alt` text.
+- **Decorative images:** `alt=""` and `role="presentation"` (or CSS background).
+- **Complex graphics (charts):** provide text alternatives (`<figcaption>`, data tables, or summaries).
+- **SVG icons:** add `aria-hidden="true"` if decorative; if meaningful, use `<title>` and `aria-labelledby`.
+- **Video/Audio:** captions required; transcripts for audio-only; no auto-play with sound.
+
+---
+
+## Color & Contrast
+- Body text ≥ 16px/1rem recommended; line-height ≥ 1.4.
+- Small text contrast ≥ **4.5:1**; large (≥ 24px regular or 19px bold) ≥ **3:1**.
+- UI controls, icons, and focus outlines ≥ **3:1**.
+- Do not convey meaning by color alone (add icons/text/patterns).
+
+---
+
+## Tables
+- Data tables use `<th>` with `scope="col|row"`.
+- Provide a `<caption>` describing the dataset.
+- For multi-level headers, use `headers`/`id` associations.
+
+```html
+<table>
+  <caption>Quarterly revenue (2024)</caption>
+  <thead><tr><th scope="col">Quarter</th><th scope="col">Revenue</th></tr></thead>
+  <tbody><tr><th scope="row">Q1</th><td>$1.2M</td></tr></tbody>
+</table>
+```
+
+---
+
+## Dynamic/Async Content & Live Regions
+- **Announce results** of actions (add to cart, saved, filtered counts).
+- Use live regions sparingly:
+  - `aria-live="polite"` for non-urgent updates; `aria-live="assertive"` for urgent alerts.
+- Spinners should be paired with text and `role="status"`; provide a nonblocking experience.
+
+```html
+<div role="status" aria-live="polite" aria-atomic="true">Loading results…</div>
+```
+
+---
+
+## SPA Routing & Page Updates
+- On route change:
+  1. Update `<title>`.
+  2. Move focus to the new page’s `<h1>` or `<main>` (`tabindex="-1"` target).
+  3. Optionally announce via a polite live region (“Navigated to …”).
+- Preserve user context; avoid stealing focus during typing.
+
+```tsx
+// Next.js: after route change
+const h1 = document.querySelector('h1');
+(h1 as HTMLElement)?.focus();
+```
+
+---
+
+## Components & Patterns
+- **Menus/Comboboxes/Tabs** follow ARIA Authoring Practices (roles, keyboard, roving `tabIndex`).
+- **Infinite lists:** offer a “Load more” button; announce added items count.
+- **Drag & drop:** provide keyboard operations and alternatives (Move up/down buttons).
+- **Toasts/alerts:** use `role="status"` (polite) or `role="alert"` (assertive) with focus not stolen.
+
+---
+
+## Motion, Timing & Auto-Updates
+- Respect `prefers-reduced-motion`; disable parallax, auto-scroll, looping animations.
+- Avoid time limits; if unavoidable, warn users and allow extension.
+- Do not auto-refresh content; let users trigger updates.
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+```
+
+---
+
+## Internationalization & Language
+- Set document language `<html lang="en">` and use `lang` on inline foreign phrases.
+- Support RTL where relevant; don’t assume locale formats (dates, numbers).
+
+---
+
+## Performance & Accessibility
+- Faster pages are more accessible. Avoid layout shifts (CLS) that move focus.
+- Skeletons/spinners should be labeled and not trap focus.
+- Lazy-load below-the-fold images with proper `alt`.
+
+---
+
+## ARIA—Use Carefully
+- Only add ARIA when native semantics can’t express behavior.
+- Keep **names, roles, and states** accurate at all times.
+- Remove ARIA when the element is disabled/hidden if it misrepresents state.
+
+---
+
+## Testing Workflow (minimum bar)
+1. **Keyboard pass:** Tab through; can you operate everything; is focus visible?
+2. **Screen reader smoke test:** NVDA/VoiceOver: headings, landmarks, form labels, errors, live updates.
+3. **Automated checks:** Run axe (or similar) locally and in CI; fix **serious/critical** before merge.
+4. **Contrast check:** Spot-check new components with a contrast tool.
+5. **Regression tests:** Add Playwright tests for keyboard flows and focus behavior where feasible.
+
+**Example (Playwright + axe-core):**
+```ts
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+test('a11y: home has no serious violations', async ({ page }) => {
+  await page.goto('/');
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa']).analyze();
+  expect(results.violations.filter(v => ['serious','critical'].includes(v.impact!))).toEqual([]);
+});
+```
+
+---
+
+## Definition of Done (DoD) for Accessibility
+- [ ] Page has landmarks and a single `<h1>`.
+- [ ] All interactive elements are keyboard-operable with visible focus.
+- [ ] Form fields have labels; errors are announced and linked via `aria-describedby`.
+- [ ] Images/media have appropriate alternatives; no auto-play with sound.
+- [ ] Color contrast meets AA; meaning is not color-only.
+- [ ] Route changes set title and focus to the main heading/region.
+- [ ] Live updates/async actions are announced where appropriate.
+- [ ] Respects `prefers-reduced-motion`.
+- [ ] axe/lighthouse show **no serious/critical** issues.
+- [ ] New components include accessibility notes in their docs/props.
+
+---
+
+## Snippets & Patterns (copy/paste)
+
+**Accessible button (React)**
+```tsx
+<button type="button" onClick={onAction} aria-label="Add to cart">Add</button>
+```
+
+**Icon-only button**
+```tsx
+<button type="button" aria-label="Close">
+  <svg aria-hidden="true" focusable="false" ... />
+</button>
+```
+
+**Visually hidden utility**
+```css
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+```
+
+**Announce filter results**
+```html
+<p id="results-announcer" role="status" aria-live="polite" aria-atomic="true">Showing 24 results</p>
+```
+
+**Link vs Button rule of thumb**
+- Navigates or changes URL → `<a href="…">`
+- Performs an in-page action → `<button>`
+
+---
+
+## Team Policy
+- New UI **must** include accessibility acceptance criteria.
+- PRs **must** state: keyboard behavior, focus behavior, names/roles/states and any ARIA used.
+- CI fails on axe **serious/critical**. No waivers without a ticketed remediation plan and due date.
+
+---
+
+*Keep it simple, semantic, and testable. If you’re adding ARIA, double-check whether a native element would solve it better.*

@@ -1,0 +1,47 @@
+# Code Conventions
+
+## Naming Conventions
+
+- Use camelCase for variable names.
+- Use PascalCase for component names.
+- Use kebab-case for file names.
+
+## Code Style
+
+- Use 2 spaces for indentation.
+- Use single quotes for strings.
+- Use double quotes for JSON.
+- Use const for constants.
+- Use let for variables.
+- Do not use var for variables.
+- Use arrow function for React components.
+- Use arrow function for anonymous functions.
+- Use async/await for asynchronous functions.
+- Use try/catch for error handling.
+
+
+## Tech Stack
+- TypeScript
+- React
+- SQLlite
+- Drizzle ORM
+- Next.js
+- Material UI
+- Tanstack Query
+- React Hook Form
+- React Query
+- React Router
+- React Testing Library
+- Jest
+
+## Quality Aspects
+- accessibility
+- performance
+- security
+- maintainability
+- readability
+- testability
+- documentation
+- error handling
+- logging
+- monitoring
