@@ -1,6 +1,7 @@
 import { EmployeeDetail } from '@/domain/viewmodels';
 import { api } from '@/infrastructure/axios';
 import { useQuery } from '@tanstack/react-query';
+import { employeeKeys } from '../queryKeys';
 
 interface EmployeeDetailResponse {
   success: boolean;
@@ -10,7 +11,7 @@ interface EmployeeDetailResponse {
 
 export const useEmployeeDetailQuery = (employeeId: string | null) => {
   return useQuery({
-    queryKey: ['employeeDetail', employeeId],
+    queryKey: employeeKeys.detail(employeeId || ''),
     queryFn: async (): Promise<EmployeeDetail> => {
       if (!employeeId) {
         throw new Error('Employee ID is required');

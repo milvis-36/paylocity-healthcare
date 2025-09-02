@@ -1,7 +1,3 @@
-'use client';
-
-import { Relationship } from '@/domain/entities/Dependent';
-import { EmployeeDetail } from '@/domain/viewmodels';
 import {
   Add as AddIcon,
   Cancel as CancelIcon,
@@ -9,6 +5,7 @@ import {
   Edit as EditIcon,
   ExpandMore as ExpandMoreIcon,
   People as PeopleIcon,
+  Person as PersonIcon,
   Save as SaveIcon,
 } from '@mui/icons-material';
 import {
@@ -18,25 +15,25 @@ import {
   Avatar,
   Box,
   Button,
-  Card,
-  CardContent,
-  Chip,
-  FormControl,
   Grid,
   IconButton,
-  InputLabel,
-  MenuItem,
-  Select,
+  Paper,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
   TextField,
   Typography,
 } from '@mui/material';
 import { FC } from 'react';
+import { EmployeeDetail } from '../../../domain/viewmodels';
 
 interface EditableDependent {
   id: string;
   firstName: string;
   lastName: string;
-  relationship: Relationship;
   createdAt: string;
   isNew?: boolean;
 }
@@ -74,28 +71,6 @@ export const DependentsSection: FC<DependentsSectionProps> = ({
   onRemoveDependent,
   onUpdateDependent,
 }) => {
-  const getRelationshipColor = (relationship: string) => {
-    switch (relationship) {
-      case 'spouse':
-        return 'primary';
-      case 'child':
-        return 'secondary';
-      default:
-        return 'default';
-    }
-  };
-
-  const getRelationshipIcon = (relationship: string) => {
-    switch (relationship) {
-      case 'spouse':
-        return '💕';
-      case 'child':
-        return '👶';
-      default:
-        return '👤';
-    }
-  };
-
   return (
     <Accordion
       expanded={dependentsAccordionExpanded}
@@ -209,38 +184,117 @@ export const DependentsSection: FC<DependentsSectionProps> = ({
                 family members.
               </Typography>
             ) : (
-              editableDependents.map((dependent, index) => (
-                <Card key={dependent.id} sx={{ mb: 2 }}>
-                  <CardContent>
-                    <Box
+              <>
+                {/* Desktop Table View */}
+                <TableContainer
+                  component={Paper}
+                  variant="outlined"
+                  sx={{ display: { xs: 'none', md: 'block' } }}
+                >
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow>
+                        <TableCell sx={{ fontWeight: 'bold', width: '60px' }}>
+                          #
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 'bold' }}>
+                          First Name
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 'bold' }}>
+                          Last Name
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 'bold', width: '60px' }}>
+                          Actions
+                        </TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {editableDependents.map((dependent, index) => (
+                        <TableRow key={dependent.id} hover>
+                          <TableCell>
+                            <Typography variant="body2" fontWeight="medium">
+                              {index + 1}
+                            </Typography>
+                          </TableCell>
+                          <TableCell>
+                            <TextField
+                              fullWidth
+                              value={dependent.firstName}
+                              onChange={(e) =>
+                                onUpdateDependent(
+                                  index,
+                                  'firstName',
+                                  e.target.value,
+                                )
+                              }
+                              required
+                              size="small"
+                              variant="outlined"
+                              placeholder="Enter first name"
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <TextField
+                              fullWidth
+                              value={dependent.lastName}
+                              onChange={(e) =>
+                                onUpdateDependent(
+                                  index,
+                                  'lastName',
+                                  e.target.value,
+                                )
+                              }
+                              required
+                              size="small"
+                              variant="outlined"
+                              placeholder="Enter last name"
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <IconButton
+                              onClick={() => onRemoveDependent(index)}
+                              color="error"
+                              size="small"
+                              title="Remove dependent"
+                            >
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+
+                {/* Mobile Card View */}
+                <Box sx={{ display: { xs: 'block', md: 'none' } }}>
+                  {editableDependents.map((dependent, index) => (
+                    <Paper
+                      key={dependent.id}
+                      variant="outlined"
                       sx={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'flex-start',
+                        p: 2,
                         mb: 2,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 2,
                       }}
                     >
-                      <Typography variant="subtitle1">
-                        Dependent {index + 1}
-                        {dependent.isNew && (
-                          <Chip
-                            label="New"
-                            size="small"
-                            color="success"
-                            sx={{ ml: 1 }}
-                          />
-                        )}
-                      </Typography>
-                      <IconButton
-                        onClick={() => onRemoveDependent(index)}
-                        color="error"
-                        size="small"
+                      <Typography
+                        variant="body2"
+                        fontWeight="medium"
+                        sx={{ minWidth: '24px' }}
                       >
-                        <DeleteIcon />
-                      </IconButton>
-                    </Box>
-                    <Grid container spacing={2}>
-                      <Grid size={6}>
+                        {index + 1}.
+                      </Typography>
+                      <Box
+                        sx={{
+                          flex: 1,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 1,
+                        }}
+                      >
                         <TextField
                           fullWidth
                           label="First Name"
@@ -254,9 +308,8 @@ export const DependentsSection: FC<DependentsSectionProps> = ({
                           }
                           required
                           size="small"
+                          variant="outlined"
                         />
-                      </Grid>
-                      <Grid size={6}>
                         <TextField
                           fullWidth
                           label="Last Name"
@@ -266,32 +319,21 @@ export const DependentsSection: FC<DependentsSectionProps> = ({
                           }
                           required
                           size="small"
+                          variant="outlined"
                         />
-                      </Grid>
-                      <Grid size={12}>
-                        <FormControl fullWidth size="small">
-                          <InputLabel>Relationship</InputLabel>
-                          <Select
-                            value={dependent.relationship}
-                            label="Relationship"
-                            onChange={(e) =>
-                              onUpdateDependent(
-                                index,
-                                'relationship',
-                                e.target.value as Relationship,
-                              )
-                            }
-                          >
-                            <MenuItem value="spouse">Spouse</MenuItem>
-                            <MenuItem value="child">Child</MenuItem>
-                            <MenuItem value="other">Other</MenuItem>
-                          </Select>
-                        </FormControl>
-                      </Grid>
-                    </Grid>
-                  </CardContent>
-                </Card>
-              ))
+                      </Box>
+                      <IconButton
+                        onClick={() => onRemoveDependent(index)}
+                        color="error"
+                        size="small"
+                        title="Remove dependent"
+                      >
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
+                    </Paper>
+                  ))}
+                </Box>
+              </>
             )}
           </Box>
         ) : // Static Dependents Display
@@ -319,11 +361,13 @@ export const DependentsSection: FC<DependentsSectionProps> = ({
                       sx={{
                         width: 48,
                         height: 48,
-                        bgcolor: 'secondary.main',
+                        bgcolor: 'secondary.light',
+                        // color: 'secondary.contrastText',
+                        color: 'primary.main',
                         mb: 1,
                       }}
                     >
-                      {getRelationshipIcon(dependent.relationship)}
+                      <PersonIcon />
                     </Avatar>
                     <Typography
                       variant="body2"
@@ -332,18 +376,6 @@ export const DependentsSection: FC<DependentsSectionProps> = ({
                     >
                       {dependent.firstName} {dependent.lastName}
                     </Typography>
-                    <Chip
-                      label={dependent.relationship}
-                      size="small"
-                      color={
-                        getRelationshipColor(dependent.relationship) as
-                          | 'primary'
-                          | 'secondary'
-                          | 'default'
-                      }
-                      variant="outlined"
-                      sx={{ mb: 1 }}
-                    />
                     <Typography variant="caption" color="text.secondary">
                       Added:{' '}
                       {new Date(dependent.createdAt).toLocaleDateString()}

@@ -1,10 +1,6 @@
 'use client';
 
-import {
-  // DeleteConfirmDialog,
-  EmployeeCard,
-  EmployeeDetailDrawer,
-} from '@/components/clients';
+import { EmployeeCard, EmployeeDetailDrawer } from '@/components/clients';
 import { Dependent } from '@/db/schema';
 import { EmployeeDetail, EmployeeInfo } from '@/domain/viewmodels';
 import { useEmployeeInfosQuery } from '@/hooks';
@@ -28,9 +24,6 @@ const ListPage: FC = () => {
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(
     null,
   );
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [employeeToDelete, setEmployeeToDelete] =
-    useState<EmployeeDetail | null>(null);
 
   // Use the query hook to fetch employees
   const {
@@ -61,61 +54,6 @@ const ListPage: FC = () => {
     // In real app, this would navigate to edit page or open edit modal
     console.log('Edit employee:', employee);
     // router.push(`/edit-employee/${employee.id}`);
-  };
-
-  const handleDeleteEmployee = (employeeId: string) => {
-    // For delete operation, we need to create a minimal EmployeeDetail object
-    // since we only have EmployeeInfo from the list
-    const employeeInfo = employees.find((emp) => emp.email === employeeId);
-    if (employeeInfo) {
-      const employeeDetail: EmployeeDetail = {
-        id: employeeId, // Use email as ID for now
-        firstName: employeeInfo.firstName,
-        lastName: employeeInfo.lastName,
-        email: employeeInfo.email,
-        payRate: employeeInfo.payRate,
-        paychecksPerYear: employeeInfo.paychecksPerYear,
-        createdDate: new Date().toISOString(), // Mock date
-        dependents: [],
-        benefitsCost: {
-          employeeCost: 0,
-          dependentCosts: 0,
-          yearlyCost: 0,
-          costPerPaycheck: 0,
-          discountApplied: 0,
-        },
-      };
-      setEmployeeToDelete(employeeDetail);
-      setDeleteDialogOpen(true);
-    }
-  };
-
-  const handleDeleteConfirm = async () => {
-    if (!employeeToDelete) return;
-
-    setDeleteLoading(true);
-    try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-
-      // Delete employee logic - in real app this would be an API call
-      // For now, we'll just close the dialog and let the query refetch
-      setDeleteDialogOpen(false);
-      setEmployeeToDelete(null);
-      setSelectedEmployeeId(null);
-
-      // Refetch the data to update the UI
-      refetch();
-    } catch (error) {
-      console.error('Error deleting employee:', error);
-    } finally {
-      setDeleteLoading(false);
-    }
-  };
-
-  const handleDeleteCancel = () => {
-    setDeleteDialogOpen(false);
-    setEmployeeToDelete(null);
   };
 
   if (isLoading) {
@@ -203,7 +141,7 @@ const ListPage: FC = () => {
       {/* Employee Grid */}
       <Grid container spacing={3}>
         {employees.map((employee) => (
-          <Grid key={employee.email} size={{ xs: 12, sm: 6, md: 4, lg: 3 }}>
+          <Grid key={employee.id} size={{ xs: 12, sm: 6, md: 4, lg: 3 }}>
             <EmployeeCard employee={employee} onClick={handleEmployeeClick} />
           </Grid>
         ))}
@@ -220,19 +158,9 @@ const ListPage: FC = () => {
       <EmployeeDetailDrawer
         onClose={handleDrawerClose}
         employeeId={selectedEmployeeId}
-        onEdit={handleEditEmployee}
-        onDelete={handleDeleteEmployee}
       />
-
-      {/* Delete Confirmation Dialog */}
-      {/* <DeleteConfirmDialog
-        open={deleteDialogOpen}
-        onClose={handleDeleteCancel}
-        onConfirm={handleDeleteConfirm}
-        employee={employeeToDelete}
-        loading={deleteLoading}
-      /> */}
     </Container>
   );
 };
+
 export default ListPage;

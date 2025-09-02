@@ -34,7 +34,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { useState } from 'react';
+import { FC, useState } from 'react';
 
 interface Discount {
   id: string;
@@ -47,9 +47,9 @@ interface Discount {
 
 interface BenefitCost {
   id: string;
-  amount: number;
+  employeeCost: number;
+  dependentCost: number;
   currency: string;
-  type: 'employee' | 'dependent';
   validFrom: Date;
   validTo?: Date;
   createdDate: Date;
@@ -77,7 +77,7 @@ function TabPanel(props: TabPanelProps) {
   );
 }
 
-export default function SettingsPage() {
+const SettingsPage: FC = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const isTablet = useMediaQuery(theme.breakpoints.down('lg'));
@@ -96,18 +96,9 @@ export default function SettingsPage() {
   const [benefitCosts, setBenefitCosts] = useState<BenefitCost[]>([
     {
       id: '1',
-      amount: 1000,
+      employeeCost: 1000,
+      dependentCost: 500,
       currency: 'USD',
-      type: 'employee',
-      validFrom: new Date('2024-01-01'),
-      validTo: undefined,
-      createdDate: new Date('2024-01-01'),
-    },
-    {
-      id: '2',
-      amount: 500,
-      currency: 'USD',
-      type: 'dependent',
       validFrom: new Date('2024-01-01'),
       validTo: undefined,
       createdDate: new Date('2024-01-01'),
@@ -115,22 +106,22 @@ export default function SettingsPage() {
   ]);
 
   const [newBenefitCost, setNewBenefitCost] = useState({
-    amount: 0,
+    employeeCost: 0,
+    dependentCost: 0,
     currency: 'USD',
-    type: 'employee' as 'employee' | 'dependent',
   });
 
   const [activeTab, setActiveTab] = useState(0);
   const [showAddDialog, setShowAddDialog] = useState(false);
 
   const addBenefitCost = () => {
-    if (!newBenefitCost.amount) return;
+    if (!newBenefitCost.employeeCost && !newBenefitCost.dependentCost) return;
 
     const today = new Date();
 
-    // End the current version of the same type
+    // End the current version
     const updatedBenefitCosts = benefitCosts.map((bc) => {
-      if (bc.type === newBenefitCost.type && !bc.validTo) {
+      if (!bc.validTo) {
         return {
           ...bc,
           validTo: today, // End today
@@ -142,9 +133,9 @@ export default function SettingsPage() {
     // Create new version
     const benefitCost: BenefitCost = {
       id: Math.random().toString(36).substr(2, 9),
-      amount: newBenefitCost.amount,
+      employeeCost: newBenefitCost.employeeCost,
+      dependentCost: newBenefitCost.dependentCost,
       currency: newBenefitCost.currency,
-      type: newBenefitCost.type,
       validFrom: today, // Start today
       validTo: undefined, // No end date
       createdDate: new Date(),
@@ -152,9 +143,9 @@ export default function SettingsPage() {
 
     setBenefitCosts([...updatedBenefitCosts, benefitCost]);
     setNewBenefitCost({
-      amount: 0,
+      employeeCost: 0,
+      dependentCost: 0,
       currency: 'USD',
-      type: 'employee',
     });
   };
 
@@ -219,8 +210,8 @@ export default function SettingsPage() {
               <Table size={isMobile ? 'small' : 'medium'}>
                 <TableHead>
                   <TableRow>
-                    <TableCell>Type</TableCell>
-                    <TableCell>Amount</TableCell>
+                    <TableCell>Employee Cost</TableCell>
+                    <TableCell>Dependent Cost</TableCell>
                     <TableCell>Currency</TableCell>
                     {!isMobile && <TableCell>Valid From</TableCell>}
                     {!isMobile && <TableCell>Valid To</TableCell>}
@@ -235,27 +226,19 @@ export default function SettingsPage() {
                     .map((benefitCost) => (
                       <TableRow key={benefitCost.id}>
                         <TableCell>
-                          <Chip
-                            label={
-                              benefitCost.type === 'employee'
-                                ? 'Employee'
-                                : 'Dependent'
-                            }
-                            color={
-                              benefitCost.type === 'employee'
-                                ? 'primary'
-                                : 'secondary'
-                            }
-                            size="small"
-                            variant="outlined"
-                          />
+                          <Typography
+                            variant="body2"
+                            sx={{ fontWeight: 'medium' }}
+                          >
+                            {benefitCost.employeeCost}
+                          </Typography>
                         </TableCell>
                         <TableCell>
                           <Typography
                             variant="body2"
                             sx={{ fontWeight: 'medium' }}
                           >
-                            {benefitCost.amount}
+                            {benefitCost.dependentCost}
                           </Typography>
                         </TableCell>
                         <TableCell>{benefitCost.currency}</TableCell>
@@ -402,15 +385,30 @@ export default function SettingsPage() {
             }}
           >
             <TextField
-              id="amount"
-              label="Amount"
+              id="employeeCost"
+              label="Employee Cost"
               type="number"
               inputProps={{ min: 0 }}
-              value={newBenefitCost.amount}
+              value={newBenefitCost.employeeCost}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                 setNewBenefitCost({
                   ...newBenefitCost,
-                  amount: Number(e.target.value),
+                  employeeCost: Number(e.target.value),
+                })
+              }
+              fullWidth
+              size="small"
+            />
+            <TextField
+              id="dependentCost"
+              label="Dependent Cost"
+              type="number"
+              inputProps={{ min: 0 }}
+              value={newBenefitCost.dependentCost}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                setNewBenefitCost({
+                  ...newBenefitCost,
+                  dependentCost: Number(e.target.value),
                 })
               }
               fullWidth
@@ -429,24 +427,6 @@ export default function SettingsPage() {
               fullWidth
               size="small"
             />
-            <FormControl fullWidth size="small">
-              <InputLabel id="type-label">Type</InputLabel>
-              <Select
-                labelId="type-label"
-                id="type"
-                value={newBenefitCost.type}
-                label="Type"
-                onChange={(e) =>
-                  setNewBenefitCost({
-                    ...newBenefitCost,
-                    type: e.target.value as 'employee' | 'dependent',
-                  })
-                }
-              >
-                <MenuItem value="employee">Employee</MenuItem>
-                <MenuItem value="dependent">Dependent</MenuItem>
-              </Select>
-            </FormControl>
           </Box>
         </DialogContent>
         <DialogActions>
@@ -465,4 +445,6 @@ export default function SettingsPage() {
       </Dialog>
     </Box>
   );
-}
+};
+
+export default SettingsPage;

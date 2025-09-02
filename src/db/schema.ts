@@ -19,9 +19,6 @@ export const dependents = sqliteTable('dependents', {
   id: text('id').primaryKey(),
   firstName: text('first_name').notNull(),
   lastName: text('last_name').notNull(),
-  relationship: text('relationship', {
-    enum: ['spouse', 'child', 'other'],
-  }).notNull(),
   employeeId: text('employee_id')
     .notNull()
     .references(() => employees.id, { onDelete: 'cascade' }),
@@ -33,9 +30,9 @@ export const dependents = sqliteTable('dependents', {
 // BenefitCost table - base costs
 export const benefitCosts = sqliteTable('benefit_costs', {
   id: text('id').primaryKey(),
-  amount: real('amount').notNull(),
+  employeeCost: real('employee_cost').notNull(),
+  dependentCost: real('dependent_cost').notNull(),
   currency: text('currency').notNull().default('USD'),
-  type: text('type', { enum: ['employee', 'dependent'] }).notNull(),
   validFrom: text('valid_from').notNull(),
   validTo: text('valid_to'), // nullable - null means unlimited
   createdDate: text('created_date')

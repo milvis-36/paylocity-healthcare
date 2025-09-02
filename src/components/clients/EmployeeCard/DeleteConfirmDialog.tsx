@@ -1,8 +1,7 @@
 'use client';
 
-import { EmployeeInfo } from '@/domain/viewmodels';
+import { EmployeeDetail, EmployeeInfo } from '@/domain/viewmodels';
 import { getInitials } from '@/utils';
-import { Warning as WarningIcon } from '@mui/icons-material';
 import {
   Avatar,
   Box,
@@ -10,7 +9,6 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   Typography,
 } from '@mui/material';
 import { FC } from 'react';
@@ -19,7 +17,7 @@ interface DeleteConfirmDialogProps {
   open: boolean;
   onClose: () => void;
   onConfirm: () => void;
-  employee: EmployeeInfo | null;
+  employee: EmployeeInfo | EmployeeDetail | null;
   loading?: boolean;
 }
 
@@ -29,32 +27,22 @@ export const DeleteConfirmDialog: FC<DeleteConfirmDialogProps> = (props) => {
   if (!employee) return null;
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle sx={{ pb: 1 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <WarningIcon color="error" sx={{ fontSize: 28 }} />
-          <Typography variant="h6" component="span">
-            Delete Employee
-          </Typography>
-        </Box>
-      </DialogTitle>
-
-      <DialogContent>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
+      <DialogContent sx={{ p: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
           <Avatar
             sx={{
-              width: 48,
-              height: 48,
+              width: 40,
+              height: 40,
               bgcolor: 'primary.main',
               color: 'primary.contrastText',
-              fontSize: '1.2rem',
-              fontWeight: 'bold',
+              fontSize: '1rem',
             }}
           >
             {getInitials(employee.firstName, employee.lastName)}
           </Avatar>
           <Box>
-            <Typography variant="h6">
+            <Typography variant="subtitle1" fontWeight="medium">
               {employee.firstName} {employee.lastName}
             </Typography>
             <Typography variant="body2" color="text.secondary">
@@ -63,17 +51,12 @@ export const DeleteConfirmDialog: FC<DeleteConfirmDialogProps> = (props) => {
           </Box>
         </Box>
 
-        <Typography variant="body1" color="text.primary" sx={{ mb: 1 }}>
-          Are you sure you want to delete this employee?
-        </Typography>
-
-        <Typography variant="body2" color="error.main" sx={{ fontWeight: 500 }}>
-          This action cannot be undone. All employee data, dependents, and
-          benefits information will be permanently deleted.
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+          Delete this employee? This action cannot be undone.
         </Typography>
       </DialogContent>
 
-      <DialogActions sx={{ p: 3, pt: 1 }}>
+      <DialogActions sx={{ p: 3, pt: 0 }}>
         <Button onClick={onClose} disabled={loading} variant="outlined">
           Cancel
         </Button>
@@ -82,9 +65,8 @@ export const DeleteConfirmDialog: FC<DeleteConfirmDialogProps> = (props) => {
           disabled={loading}
           variant="contained"
           color="error"
-          startIcon={<WarningIcon />}
         >
-          {loading ? 'Deleting...' : 'Delete Employee'}
+          {loading ? 'Deleting...' : 'Delete'}
         </Button>
       </DialogActions>
     </Dialog>

@@ -1,6 +1,7 @@
 import { EmployeeInfo } from '@/domain/viewmodels';
 import { api } from '@/infrastructure/axios';
 import { useQuery } from '@tanstack/react-query';
+import { employeeKeys } from '../queryKeys';
 
 interface EmployeeInfosResponse {
   data: EmployeeInfo[];
@@ -10,7 +11,7 @@ interface EmployeeInfosResponse {
 
 export const useEmployeeInfosQuery = () => {
   return useQuery({
-    queryKey: ['employeeInfos'],
+    queryKey: employeeKeys.list(),
     queryFn: async (): Promise<EmployeeInfo[]> => {
       const response = await api.get<EmployeeInfosResponse>('/api/list');
 

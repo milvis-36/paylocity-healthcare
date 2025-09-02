@@ -9,3 +9,5 @@
 - napsat od kdy je dependent
 - čas nástupu employee
 - čas přidání dependenta
+- aria roles
+- unit test logika

@@ -1,0 +1,1 @@
+export { useDeleteEmployeeMutation } from './useDeleteEmployeeMutation';

@@ -2,9 +2,10 @@
 import { SetupAlert, SetupWizard } from '@/components/clients';
 import { Stack, Typography } from '@mui/material';
 import { useRouter } from 'next/navigation';
+import { FC } from 'react';
 import { setupDatabase } from './actions';
 
-export default function SetupPage() {
+const SetupPage: FC = () => {
   const router = useRouter();
 
   return (
@@ -20,4 +21,6 @@ export default function SetupPage() {
       />
     </Stack>
   );
-}
+};
+
+export default SetupPage;

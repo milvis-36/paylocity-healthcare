@@ -1,10 +1,10 @@
 'use client';
 
 import { BenefitCost } from '@/domain/entities/BenefitCost';
-import { Dependent, Relationship } from '@/domain/entities/Dependent';
+import { Dependent } from '@/domain/entities/Dependent';
 import { Employee } from '@/domain/entities/Employee';
 import { BenefitsCalculationService } from '@/domain/services/BenefitsCalculationService';
-import { useEmployeeDetailQuery } from '@/hooks';
+import { useDeleteEmployeeMutation, useEmployeeDetailQuery } from '@/hooks';
 import { getInitials } from '@/utils';
 import { Close as CloseIcon, Delete as DeleteIcon } from '@mui/icons-material';
 import {
@@ -16,6 +16,7 @@ import {
   Typography,
 } from '@mui/material';
 import { FC, useState } from 'react';
+import { DeleteConfirmDialog } from '../EmployeeCard/DeleteConfirmDialog';
 import { BenefitsInformation } from './BenefitsInformation';
 import { DependentsSection } from './DependentsSection';
 import { EmploymentDetails } from './EmploymentDetails';
@@ -23,20 +24,18 @@ import { EmploymentDetails } from './EmploymentDetails';
 interface EmployeeDetailDrawerProps {
   onClose: () => void;
   employeeId: string | null;
-  onDelete?: (employeeId: string) => void;
 }
 
 interface EditableDependent {
   id: string;
   firstName: string;
   lastName: string;
-  relationship: Relationship;
   createdAt: string;
   isNew?: boolean;
 }
 
 export const EmployeeDetailDrawer: FC<EmployeeDetailDrawerProps> = (props) => {
-  const { onClose, employeeId, onDelete } = props;
+  const { onClose, employeeId } = props;
 
   const open = Boolean(employeeId);
   const [isEditingDependents, setIsEditingDependents] = useState(false);
@@ -48,12 +47,15 @@ export const EmployeeDetailDrawer: FC<EmployeeDetailDrawerProps> = (props) => {
     useState(false);
   const [dependentsAccordionExpanded, setDependentsAccordionExpanded] =
     useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const {
     data: employee,
     isLoading: isLoadingEmployeeDetail,
     error: employeeDetailError,
   } = useEmployeeDetailQuery(employeeId);
+
+  const deleteEmployeeMutation = useDeleteEmployeeMutation();
 
   const benefitsService = new BenefitsCalculationService();
 
@@ -65,7 +67,6 @@ export const EmployeeDetailDrawer: FC<EmployeeDetailDrawerProps> = (props) => {
           id: dep.id,
           firstName: dep.firstName,
           lastName: dep.lastName,
-          relationship: dep.relationship as Relationship,
           createdAt: dep.createdAt,
         })),
       );
@@ -150,7 +151,6 @@ export const EmployeeDetailDrawer: FC<EmployeeDetailDrawerProps> = (props) => {
         id: dep.id,
         firstName: dep.firstName,
         lastName: dep.lastName,
-        relationship: dep.relationship as Relationship,
         createdAt: dep.createdAt,
       })),
     );
@@ -171,7 +171,6 @@ export const EmployeeDetailDrawer: FC<EmployeeDetailDrawerProps> = (props) => {
       id: `temp-${Date.now()}`,
       firstName: '',
       lastName: '',
-      relationship: 'child',
       createdAt: new Date().toISOString(),
       isNew: true,
     };
@@ -220,9 +219,9 @@ export const EmployeeDetailDrawer: FC<EmployeeDetailDrawerProps> = (props) => {
         employee.email,
         new BenefitCost(
           employee.id,
-          employee.payRate,
+          1000, // employee cost
+          500, // dependent cost
           'USD',
-          'employee',
           new Date(),
         ),
         employee.paychecksPerYear,
@@ -237,8 +236,7 @@ export const EmployeeDetailDrawer: FC<EmployeeDetailDrawerProps> = (props) => {
             dep.id,
             dep.firstName,
             dep.lastName,
-            dep.relationship,
-            new BenefitCost(dep.id, 500, 'USD', 'dependent', new Date()),
+            new BenefitCost(dep.id, 1000, 500, 'USD', new Date()),
             employee.id,
             new Date(dep.createdAt),
           ),
@@ -253,6 +251,29 @@ export const EmployeeDetailDrawer: FC<EmployeeDetailDrawerProps> = (props) => {
 
   const liveBenefits = getLiveBenefitsPreview();
   const originalBenefits = employee.benefitsCost;
+
+  // Delete employee functions
+  const handleDeleteClick = () => {
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!employee) return;
+
+    try {
+      await deleteEmployeeMutation.mutateAsync(employee.id);
+
+      // Close dialog and drawer
+      setDeleteDialogOpen(false);
+      onClose();
+    } catch (error) {
+      console.error('Error deleting employee:', error);
+    }
+  };
+
+  const handleDeleteCancel = () => {
+    setDeleteDialogOpen(false);
+  };
 
   return (
     <Drawer
@@ -287,15 +308,13 @@ export const EmployeeDetailDrawer: FC<EmployeeDetailDrawerProps> = (props) => {
               zIndex: 1,
             }}
           >
-            {onDelete && (
-              <IconButton
-                onClick={() => onDelete(employee.id)}
-                sx={{ color: 'error.contrastText' }}
-                title="Delete Employee"
-              >
-                <DeleteIcon />
-              </IconButton>
-            )}
+            <IconButton
+              onClick={handleDeleteClick}
+              sx={{ color: 'error.contrastText' }}
+              title="Delete Employee"
+            >
+              <DeleteIcon />
+            </IconButton>
             <IconButton
               onClick={onClose}
               sx={{ color: 'primary.contrastText' }}
@@ -395,6 +414,14 @@ export const EmployeeDetailDrawer: FC<EmployeeDetailDrawerProps> = (props) => {
           />
         </Box>
       </Box>
+
+      <DeleteConfirmDialog
+        open={deleteDialogOpen}
+        onClose={handleDeleteCancel}
+        onConfirm={handleDeleteConfirm}
+        employee={employee}
+        loading={deleteEmployeeMutation.isPending}
+      />
     </Drawer>
   );
 };

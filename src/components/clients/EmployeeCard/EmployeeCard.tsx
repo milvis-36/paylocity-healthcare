@@ -62,33 +62,49 @@ export const EmployeeCard: FC<EmployeeCardProps> = (props) => {
                 color: 'primary.contrastText',
                 fontSize: '1.5rem',
                 fontWeight: 'bold',
-                mr: 2,
+                mr: 1,
               }}
             >
               {getInitials(employee.firstName, employee.lastName)}
             </Avatar>
-            <Box sx={{ flex: 1 }}>
+            <Box sx={{ flex: 1, overflow: 'hidden' }}>
               <Typography variant="h6" component="h2" gutterBottom>
                 {employee.firstName} {employee.lastName}
               </Typography>
               <Typography
-                variant="body2"
+                variant="caption"
                 color="text.secondary"
-                sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 0.5,
+
+                  '&:hover': {
+                    color: 'primary.main',
+                    textDecoration: 'underline',
+                  },
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  window.location.href = `mailto:${employee.email}`;
+                }}
               >
                 <EmailIcon
                   sx={{
                     fontSize: 16,
                     cursor: 'pointer',
-                    '&:hover': {
-                      color: 'primary.main',
-                    },
-                  }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    window.location.href = `mailto:${employee.email}`;
                   }}
                 />
+                <Box
+                  sx={{
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                  title={employee.email}
+                >
+                  {employee.email}
+                </Box>
               </Typography>
             </Box>
           </Box>

@@ -14,7 +14,6 @@ export type DependentDetail = {
   id: string;
   firstName: string;
   lastName: string;
-  relationship: string;
   createdAt: string;
 };
 

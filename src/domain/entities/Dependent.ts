@@ -5,7 +5,6 @@ export class Dependent {
     public readonly id: string,
     public readonly firstName: string,
     public readonly lastName: string,
-    public readonly relationship: Relationship,
     public readonly cost: BenefitCost,
     public readonly employeeId: string,
     public readonly createdDate: Date = new Date(),
@@ -16,14 +15,6 @@ export class Dependent {
   // Domain behavior
   getFullName(): string {
     return `${this.firstName} ${this.lastName}`;
-  }
-
-  isSpouse(): boolean {
-    return this.relationship === 'spouse';
-  }
-
-  isChild(): boolean {
-    return this.relationship === 'child';
   }
 
   // Validation
@@ -39,5 +30,3 @@ export class Dependent {
     }
   }
 }
-
-export type Relationship = 'spouse' | 'child' | 'other';

@@ -1,5 +1,8 @@
 import { redirect } from 'next/navigation';
+import { FC } from 'react';
 
-export default function InitPage() {
+const InitPage: FC = () => {
   redirect('/list');
-}
+};
+
+export default InitPage;

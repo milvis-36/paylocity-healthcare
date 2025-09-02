@@ -1,9 +1,9 @@
 export class BenefitCost {
   constructor(
     public readonly id: string,
-    public readonly amount: number,
+    public readonly employeeCost: number,
+    public readonly dependentCost: number,
     public readonly currency: string,
-    public readonly type: PersonType,
     public readonly validFrom: Date,
     public readonly validTo?: Date,
   ) {
@@ -11,16 +11,28 @@ export class BenefitCost {
   }
 
   // Domain behavior
-  isEmployeeCost(): boolean {
-    return this.type === 'employee';
+  getEmployeeCost(): number {
+    return this.employeeCost;
   }
 
-  isDependentCost(): boolean {
-    return this.type === 'dependent';
+  getDependentCost(): number {
+    return this.dependentCost;
+  }
+
+  getCostForType(type: 'employee' | 'dependent'): number {
+    return type === 'employee' ? this.employeeCost : this.dependentCost;
+  }
+
+  getFormattedEmployeeCost(): string {
+    return `${this.currency} ${this.employeeCost.toFixed(2)}`;
+  }
+
+  getFormattedDependentCost(): string {
+    return `${this.currency} ${this.dependentCost.toFixed(2)}`;
   }
 
   getFormattedAmount(): string {
-    return `${this.currency} ${this.amount.toFixed(2)}`;
+    return `Employee: ${this.getFormattedEmployeeCost()}, Dependent: ${this.getFormattedDependentCost()}`;
   }
 
   isActive(): boolean {
@@ -32,20 +44,17 @@ export class BenefitCost {
 
   // Validation
   private validateBenefitCostData(): void {
-    if (this.amount < 0) {
-      throw new Error('Benefit cost cannot be negative');
+    if (this.employeeCost < 0) {
+      throw new Error('Employee benefit cost cannot be negative');
+    }
+    if (this.dependentCost < 0) {
+      throw new Error('Dependent benefit cost cannot be negative');
     }
     if (!this.currency?.trim()) {
       throw new Error('Benefit cost must have currency');
-    }
-    if (!['employee', 'dependent'].includes(this.type)) {
-      throw new Error('Invalid person type');
     }
     if (this.validTo && this.validFrom >= this.validTo) {
       throw new Error('Valid from must be before valid to');
     }
   }
 }
-
-const PersonType = ['employee', 'dependent'] as const;
-export type PersonType = (typeof PersonType)[number];

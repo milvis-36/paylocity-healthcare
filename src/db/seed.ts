@@ -9,11 +9,16 @@ import {
   dependents,
   discounts,
   employees,
+  type BenefitCost,
+  type BenefitCostAccepted,
+  type Dependent,
+  type Discount,
+  type Employee,
 } from './schema';
 import { SetupData } from './types';
 
 // Generate random employee data
-function generateEmployee(setupData: SetupData) {
+function generateEmployee(setupData: SetupData): Employee {
   const firstName = faker.person.firstName();
   const lastName = faker.person.lastName();
 
@@ -29,7 +34,10 @@ function generateEmployee(setupData: SetupData) {
 }
 
 // Generate random dependent data
-function generateDependent(employeeId: string, setupData: SetupData) {
+function generateDependent(
+  employeeId: string,
+  _setupData: SetupData,
+): Dependent {
   const firstName = faker.person.firstName();
   const lastName = faker.person.lastName();
 
@@ -37,42 +45,31 @@ function generateDependent(employeeId: string, setupData: SetupData) {
     id: uuidv4(),
     firstName,
     lastName,
-    relationship: faker.helpers.arrayElement([
-      'spouse',
-      'child',
-      'other',
-    ] as const),
     employeeId,
     createdDate: faker.date.past().toISOString(),
   };
 }
 
 // Generate benefit cost data
-function generateBenefitCost(
-  type: 'employee' | 'dependent',
-  setupData: SetupData,
-) {
+function generateBenefitCost(setupData: SetupData): BenefitCost {
   return {
     id: uuidv4(),
-    amount:
-      type === 'employee'
-        ? setupData.employeeBenefitsCost
-        : setupData.dependentBenefitsCost,
+    employeeCost: setupData.employeeBenefitsCost,
+    dependentCost: setupData.dependentBenefitsCost,
     currency: 'USD',
-    type,
+    validFrom: new Date().toISOString(),
+    validTo: null,
     createdDate: new Date().toISOString(),
   };
 }
 
 // Generate discount data
-function generateDiscount(setupData: SetupData) {
+function generateDiscount(setupData: SetupData): Discount {
   return {
     id: uuidv4(),
     code: 'NAME_STARTS_WITH_A',
     description: `${setupData.defaultDiscountPercentage}% sleva pro jména začínající na A`,
     percentage: setupData.defaultDiscountPercentage,
-    validFrom: new Date('2024-01-01').toISOString(),
-    validTo: null, // platí dodnes
     active: true,
     createdDate: new Date().toISOString(),
   };
@@ -82,8 +79,8 @@ function generateDiscount(setupData: SetupData) {
 function generateBenefitCostAccepted(
   employeeId: string,
   benefitCostId: string,
-  setupData: SetupData,
-) {
+  _setupData: SetupData,
+): BenefitCostAccepted {
   const firstName = faker.person.firstName();
   const discountService = new DiscountService();
   const discountPercentage =
@@ -111,17 +108,12 @@ export async function seedDatabase(setupData: SetupData) {
 
     // Insert base benefit costs
     console.log('💰 Inserting base benefit costs...');
-    const employeeBenefitCost = generateBenefitCost('employee', setupData);
-    const dependentBenefitCost = generateBenefitCost('dependent', setupData);
+    const benefitCost = generateBenefitCost(setupData);
 
-    await db.insert(benefitCosts).values(employeeBenefitCost);
-    await db.insert(benefitCosts).values(dependentBenefitCost);
+    await db.insert(benefitCosts).values(benefitCost);
 
     console.log(
-      `✅ Inserted employee benefit cost: $${employeeBenefitCost.amount}/year`,
-    );
-    console.log(
-      `✅ Inserted dependent benefit cost: $${dependentBenefitCost.amount}/year`,
+      `✅ Inserted benefit costs: Employee $${benefitCost.employeeCost}/year, Dependent $${benefitCost.dependentCost}/year`,
     );
 
     // Insert default discount
@@ -143,7 +135,7 @@ export async function seedDatabase(setupData: SetupData) {
       // Create benefit cost accepted for employee
       const employeeBenefitCostAccepted = generateBenefitCostAccepted(
         employee.id,
-        employeeBenefitCost.id,
+        benefitCost.id,
         setupData,
       );
       await db.insert(benefitCostsAccepted).values(employeeBenefitCostAccepted);
@@ -169,13 +161,13 @@ export async function seedDatabase(setupData: SetupData) {
         await db.insert(dependents).values(dependent);
         totalDependents++;
         console.log(
-          `✅ Inserted dependent: ${dependent.firstName} ${dependent.lastName} (${dependent.relationship} of ${employee.firstName} ${employee.lastName})`,
+          `✅ Inserted dependent: ${dependent.firstName} ${dependent.lastName} (of ${employee.firstName} ${employee.lastName})`,
         );
 
         // Create benefit cost accepted for dependent
         const dependentBenefitCostAccepted = generateBenefitCostAccepted(
           employee.id,
-          dependentBenefitCost.id,
+          benefitCost.id,
           setupData,
         );
         await db
