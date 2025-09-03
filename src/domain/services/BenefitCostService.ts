@@ -1,286 +1,97 @@
-import { desc, eq } from 'drizzle-orm';
+import { desc, isNull } from 'drizzle-orm';
 import { Database } from '../../db/db';
-import { benefitCosts, type BenefitCost } from '../../db/schema';
-import {
-  BenefitCostCreate,
-  BenefitCostCurrent,
-  BenefitCostHistorical,
-  BenefitCostSummary,
-  BenefitCostUpdate,
-  BenefitCostWithUsage,
-} from '../viewmodels/BenefitCostViewModels';
+import { benefitCosts } from '../../db/schema';
+import { BenefitCost as BenefitCostEntity } from '../entities';
+import { BenefitCostCreate } from '../viewmodels/BenefitCostViewModels';
 import { DateTimeService } from './DateTimeService';
+import { generateId } from './utils';
 
 export class BenefitCostService {
   private dateTimeService: DateTimeService;
 
-  constructor(private db: Database = db) {
+  constructor(private db: Database) {
     this.dateTimeService = new DateTimeService();
   }
 
-  /**
-   * Get current active benefit costs
-   */
-  async getCurrentAll(): Promise<BenefitCostCurrent[]> {
-    const today = this.dateTimeService.getNowISO();
-
+  async getAll(): Promise<BenefitCostEntity[]> {
     const rows = await this.db.query.benefitCosts.findMany({
-      where: (benefitCosts, { and, or, isNull, gte, lte }) =>
-        and(
-          lte(benefitCosts.validFrom, today),
-          or(isNull(benefitCosts.validTo), gte(benefitCosts.validTo, today)),
+      orderBy: (benefitCosts, { desc }) => [desc(benefitCosts.validFrom)],
+    });
+
+    return rows.map<BenefitCostEntity>(
+      (row) =>
+        new BenefitCostEntity(
+          row.id,
+          row.employeeCost,
+          row.dependentCost,
+          row.currency,
+          new Date(row.createdDate),
+          new Date(row.validFrom),
+          row.validTo ? new Date(row.validTo) : undefined,
         ),
-      orderBy: [desc(benefitCosts.validFrom)],
-    });
-
-    return rows.map(this.mapToBenefitCostCurrent);
-  }
-
-  /**
-   * Get historical benefit costs (all versions including inactive)
-   */
-  async getHistoricalAll(): Promise<BenefitCostHistorical[]> {
-    const rows = await this.db.query.benefitCosts.findMany({
-      orderBy: [desc(benefitCosts.validFrom), desc(benefitCosts.createdDate)],
-    });
-
-    return rows.map(this.mapToBenefitCostHistorical);
-  }
-
-  /**
-   * Get benefit cost by ID
-   */
-  async getById(id: string): Promise<BenefitCostCurrent | null> {
-    const row = await this.db.query.benefitCosts.findFirst({
-      where: (benefitCosts, { eq }) => eq(benefitCosts.id, id),
-    });
-
-    return row ? this.mapToBenefitCostCurrent(row) : null;
+    );
   }
 
   /**
    * Create new benefit cost
    */
-  async create(data: BenefitCostCreate): Promise<BenefitCostCurrent> {
-    const id = this.generateId();
-    const now = this.dateTimeService.getNowISO();
+  async create(data: BenefitCostCreate): Promise<BenefitCostEntity> {
+    const { nowDate: now, nowIso } = this.dateTimeService.getNow();
 
-    const newBenefitCost = {
-      id,
-      employeeCost: data.employeeCost,
-      dependentCost: data.dependentCost,
-      currency: data.currency,
-      validFrom: data.validFrom.toISOString(),
-      validTo: data.validTo?.toISOString() || null,
-      createdDate: now,
-    };
-
-    await this.db.insert(benefitCosts).values(newBenefitCost);
-
-    return this.mapToBenefitCostCurrent(newBenefitCost);
-  }
-
-  /**
-   * Update existing benefit cost by invalidating current and creating new version
-   */
-  async update(
-    id: string,
-    data: BenefitCostUpdate,
-  ): Promise<BenefitCostCurrent> {
-    const existing = await this.db.query.benefitCosts.findFirst({
-      where: (benefitCosts, { eq }) => eq(benefitCosts.id, id),
-    });
-
-    if (!existing) {
-      throw new Error(`Benefit cost with id ${id} not found`);
-    }
-
-    // Invalidate current version
-    const invalidateDate = this.dateTimeService.getNowISO();
-    await this.db
-      .update(benefitCosts)
-      .set({ validTo: invalidateDate })
-      .where(eq(benefitCosts.id, id));
-
-    // Create new version
-    const newId = this.generateId();
-    const newBenefitCost = {
-      id: newId,
-      employeeCost: data.employeeCost ?? existing.employeeCost,
-      dependentCost: data.dependentCost ?? existing.dependentCost,
-      currency: data.currency ?? existing.currency,
-      validFrom: data.validFrom?.toISOString() ?? invalidateDate,
-      validTo: data.validTo?.toISOString() || null,
-      createdDate: invalidateDate,
-    };
-
-    await this.db.insert(benefitCosts).values(newBenefitCost);
-
-    return this.mapToBenefitCostCurrent(newBenefitCost);
-  }
-
-  /**
-   * Invalidate benefit cost (soft delete)
-   */
-  async invalidate(id: string, validTo?: Date): Promise<void> {
-    const invalidateDate = validTo
-      ? validTo.toISOString()
-      : this.dateTimeService.getNowISO();
-
-    await this.db
-      .update(benefitCosts)
-      .set({ validTo: invalidateDate })
-      .where(eq(benefitCosts.id, id));
-  }
-
-  /**
-   * Get benefit cost summary with usage statistics
-   */
-  async getWithUsage(): Promise<BenefitCostWithUsage[]> {
-    const currentCosts = await this.getCurrentAll();
-
-    const result = await Promise.all(
-      currentCosts.map(async (cost) => {
-        // Get usage statistics from benefitCostsAccepted table
-        const usageStats = await this.db.query.benefitCostsAccepted.findMany({
-          where: (benefitCostsAccepted, { eq, and, or, isNull, gte, lte }) =>
-            and(
-              eq(benefitCostsAccepted.benefitCostId, cost.id),
-              lte(
-                benefitCostsAccepted.validFrom,
-                this.dateTimeService.getNowISO(),
-              ),
-              or(
-                isNull(benefitCostsAccepted.validTo),
-                gte(
-                  benefitCostsAccepted.validTo,
-                  this.dateTimeService.getNowISO(),
-                ),
-              ),
-            ),
-          with: {
-            employee: {
-              columns: {
-                id: true,
-              },
-            },
-          },
-        });
-
-        const totalEmployees = usageStats.length;
-        const totalDependents = usageStats.length; // Both employee and dependent costs are in same record
-
-        return {
-          ...cost,
-          usageCount: totalEmployees,
-          totalEmployees,
-          totalDependents,
-        };
-      }),
+    const newBenefitCost = new BenefitCostEntity(
+      generateId(),
+      data.employeeCost,
+      data.dependentCost,
+      'USD',
+      now,
+      now,
+      undefined,
     );
 
-    return result;
-  }
-
-  /**
-   * Get benefit cost summaries for listing
-   */
-  async getSummaries(): Promise<BenefitCostSummary[]> {
-    const rows = await this.db.query.benefitCosts.findMany({
-      orderBy: [desc(benefitCosts.validFrom)],
+    await this.db
+      .update(benefitCosts)
+      .set({ validTo: nowIso })
+      .where(isNull(benefitCosts.validTo));
+    await this.db.insert(benefitCosts).values({
+      ...newBenefitCost,
+      createdDate: nowIso,
+      validFrom: nowIso,
+      validTo: null,
     });
 
-    return rows.map(this.mapToBenefitCostSummary);
+    return newBenefitCost;
   }
 
-  /**
-   * Get default benefit costs (for new employees/dependents)
-   */
-  async getDefaults(): Promise<BenefitCostCurrent | null> {
-    const today = this.dateTimeService.getNowISO();
+  async getCurrentBenefitCosts(nowParam?: Date): Promise<BenefitCostEntity> {
+    const { nowDate, nowIso } = this.dateTimeService.getNow();
+    const now = nowParam ?? nowDate;
 
     const row = await this.db.query.benefitCosts.findFirst({
-      where: (benefitCosts, { and, or, isNull, gte, lte }) =>
-        and(
-          lte(benefitCosts.validFrom, today),
-          or(isNull(benefitCosts.validTo), gte(benefitCosts.validTo, today)),
-        ),
+      where: (benefitCosts, { and, isNull, lte }) =>
+        and((isNull(benefitCosts.validTo), lte(benefitCosts.validTo, nowIso))),
       orderBy: [desc(benefitCosts.validFrom)],
     });
 
-    return row ? this.mapToBenefitCostCurrent(row) : null;
-  }
+    if (!row) {
+      return new BenefitCostEntity(
+        generateId(),
+        1000,
+        500,
+        'USD',
+        now,
+        now,
+        undefined,
+      );
+    }
 
-  // Private helper methods
-  private mapToBenefitCostCurrent(row: BenefitCost): BenefitCostCurrent {
-    const validFrom = new Date(row.validFrom);
-    const validTo = row.validTo ? new Date(row.validTo) : null;
-
-    const isActive = this.dateTimeService.isActive(validFrom, validTo);
-
-    return {
-      id: row.id,
-      employeeCost: row.employeeCost,
-      dependentCost: row.dependentCost,
-      currency: row.currency,
-      validFrom: row.validFrom,
-      validTo: row.validTo || undefined,
-      isActive,
-      formattedEmployeeCost: `${row.currency} ${row.employeeCost.toFixed(2)}`,
-      formattedDependentCost: `${row.currency} ${row.dependentCost.toFixed(2)}`,
-      formattedAmount: `Employee: ${row.currency} ${row.employeeCost.toFixed(
-        2,
-      )}, Dependent: ${row.currency} ${row.dependentCost.toFixed(2)}`,
-    };
-  }
-
-  private mapToBenefitCostHistorical(row: BenefitCost): BenefitCostHistorical {
-    const validFrom = new Date(row.validFrom);
-    const validTo = row.validTo ? new Date(row.validTo) : null;
-
-    const isActive = this.dateTimeService.isActive(validFrom, validTo);
-
-    return {
-      id: row.id,
-      employeeCost: row.employeeCost,
-      dependentCost: row.dependentCost,
-      currency: row.currency,
-      validFrom: row.validFrom,
-      validTo: row.validTo || undefined,
-      isActive,
-      formattedEmployeeCost: `${row.currency} ${row.employeeCost.toFixed(2)}`,
-      formattedDependentCost: `${row.currency} ${row.dependentCost.toFixed(2)}`,
-      formattedAmount: `Employee: ${row.currency} ${row.employeeCost.toFixed(
-        2,
-      )}, Dependent: ${row.currency} ${row.dependentCost.toFixed(2)}`,
-      createdDate: row.createdDate,
-    };
-  }
-
-  private mapToBenefitCostSummary(row: BenefitCost): BenefitCostSummary {
-    const validFrom = new Date(row.validFrom);
-    const validTo = row.validTo ? new Date(row.validTo) : null;
-
-    const isActive = this.dateTimeService.isActive(validFrom, validTo);
-
-    return {
-      id: row.id,
-      employeeCost: row.employeeCost,
-      dependentCost: row.dependentCost,
-      currency: row.currency,
-      validFrom: row.validFrom,
-      validTo: row.validTo || undefined,
-      isActive,
-      formattedEmployeeCost: `${row.currency} ${row.employeeCost.toFixed(2)}`,
-      formattedDependentCost: `${row.currency} ${row.dependentCost.toFixed(2)}`,
-      formattedAmount: `Employee: ${row.currency} ${row.employeeCost.toFixed(
-        2,
-      )}, Dependent: ${row.currency} ${row.dependentCost.toFixed(2)}`,
-      createdDate: row.createdDate,
-    };
-  }
-
-  private generateId(): string {
-    return Math.random().toString(36).substr(2, 9);
+    return new BenefitCostEntity(
+      row.id,
+      row.employeeCost,
+      row.dependentCost,
+      row.currency,
+      new Date(row.createdDate),
+      new Date(row.validFrom),
+      row.validTo ? new Date(row.validTo) : undefined,
+    );
   }
 }

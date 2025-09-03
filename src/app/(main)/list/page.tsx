@@ -1,7 +1,6 @@
 'use client';
 
 import { EmployeeCard, EmployeeDetailDrawer } from '@/components/clients';
-import { Dependent } from '@/db/schema';
 import { EmployeeDetail, EmployeeInfo } from '@/domain/viewmodels';
 import { useEmployeeInfosQuery } from '@/hooks';
 import { Add as AddIcon, Refresh as RefreshIcon } from '@mui/icons-material';
@@ -19,8 +18,6 @@ import { FC, useState } from 'react';
 
 const ListPage: FC = () => {
   const router = useRouter();
-  const [dependents, setDependents] = useState<Record<string, Dependent[]>>({});
-
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(
     null,
   );
@@ -105,7 +102,11 @@ const ListPage: FC = () => {
           </Typography>
           <Typography variant="body1" color="text.secondary">
             {employees.length} employees •{' '}
-            {Object.values(dependents).flat().length} total dependents
+            {employees.reduce(
+              (total, employee) => total + employee.dependentsCount,
+              0,
+            )}{' '}
+            total dependents
           </Typography>
         </Box>
         <Box

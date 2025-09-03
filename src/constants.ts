@@ -21,4 +21,11 @@ export const CONSTANTS: Configuration = {
       dependents: 'dependents',
     },
   },
+  addEmployeeWizard: {
+    paychecksPerYear: 26,
+    payRate: 2000,
+  },
+  discountCodes: {
+    nameStartsWithA: 'NAME_STARTS_WITH_A',
+  },
 };

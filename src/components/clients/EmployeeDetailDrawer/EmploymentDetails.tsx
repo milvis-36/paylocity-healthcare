@@ -55,11 +55,31 @@ export const EmploymentDetails: FC<EmploymentDetailsProps> = ({ employee }) => {
           </Grid>
           <Grid size={6}>
             <Box sx={{ textAlign: 'center', p: 2 }}>
-              <Typography variant="h4" color="secondary" gutterBottom>
+              <Typography variant="h4" color="primary.dark" gutterBottom>
                 {formatPayRate(employee.payRate, employee.paychecksPerYear)}
               </Typography>
               <Typography variant="body2" color="text.secondary">
                 Annual Salary
+              </Typography>
+            </Box>
+          </Grid>
+          <Grid size={6}>
+            <Box sx={{ textAlign: 'center' }}>
+              <Typography variant="h6" color="secondary.main" gutterBottom>
+                {formatCurrency(employee.benefitsCost?.employeeCost)}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Base Benefits Cost
+              </Typography>
+            </Box>
+          </Grid>
+          <Grid size={6}>
+            <Box sx={{ textAlign: 'center' }}>
+              <Typography variant="h6" color="secondary.main" gutterBottom>
+                {formatCurrency(employee.benefitsCost?.dependentCosts)}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Base Employee Cost
               </Typography>
             </Box>
           </Grid>

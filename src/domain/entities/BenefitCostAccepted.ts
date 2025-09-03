@@ -4,8 +4,7 @@ export class BenefitCostAccepted {
     public readonly employeeId: string,
     public readonly benefitCostId: string,
     public readonly validFrom: Date,
-    public readonly validTo: Date | null, // null = platí dodnes
-    public readonly discountPercentage: number, // 0-100, spočítaná sleva při vytvoření
+    public readonly validTo: Date | null,
     public readonly acceptedAt: Date = new Date(),
     public readonly createdDate: Date = new Date(),
   ) {
@@ -56,7 +55,6 @@ export class BenefitCostAccepted {
     return !(thisTo < otherFrom || thisFrom > otherTo);
   }
 
-  // Validation
   private validateBenefitCostAccepted(): void {
     if (!this.id?.trim()) {
       throw new Error('BenefitCostAccepted must have ID');
@@ -66,9 +64,6 @@ export class BenefitCostAccepted {
     }
     if (!this.benefitCostId?.trim()) {
       throw new Error('BenefitCostAccepted must have benefit cost ID');
-    }
-    if (this.discountPercentage < 0 || this.discountPercentage > 100) {
-      throw new Error('Discount percentage must be between 0 and 100');
     }
     if (this.validTo && this.validFrom >= this.validTo) {
       throw new Error('Valid from must be before valid to');

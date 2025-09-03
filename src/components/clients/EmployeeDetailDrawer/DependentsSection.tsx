@@ -1,10 +1,11 @@
+import { DependentDetail } from '@/domain/viewmodels';
 import {
-  Add as AddIcon,
   Cancel as CancelIcon,
   Delete as DeleteIcon,
   Edit as EditIcon,
   ExpandMore as ExpandMoreIcon,
   People as PeopleIcon,
+  PersonAdd as PersonAddIcon,
   Person as PersonIcon,
   Save as SaveIcon,
 } from '@mui/icons-material';
@@ -15,6 +16,12 @@ import {
   Avatar,
   Box,
   Button,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   Grid,
   IconButton,
   Paper,
@@ -27,50 +34,69 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { FC } from 'react';
-import { EmployeeDetail } from '../../../domain/viewmodels';
-
-interface EditableDependent {
-  id: string;
-  firstName: string;
-  lastName: string;
-  createdAt: string;
-  isNew?: boolean;
-}
+import { FC, useState } from 'react';
 
 interface DependentsSectionProps {
-  employee: EmployeeDetail;
   isEditingDependents: boolean;
-  editableDependents: EditableDependent[];
-  hasChanges: boolean;
+  editableDependents: DependentDetail[] | undefined;
   dependentsAccordionExpanded: boolean;
+  isSaving: boolean;
   onDependentsAccordionChange: (expanded: boolean) => void;
   onStartEditing: () => void;
   onSaveDependents: () => void;
   onCancelEditing: () => void;
-  onAddDependent: () => void;
-  onRemoveDependent: (index: number) => void;
-  onUpdateDependent: (
-    index: number,
-    field: keyof EditableDependent,
-    value: string,
-  ) => void;
+  onAddDependent: (dependent: { firstName: string; lastName: string }) => void;
+  onRemoveDependent: (dependent: DependentDetail) => void;
 }
 
 export const DependentsSection: FC<DependentsSectionProps> = ({
-  employee,
   isEditingDependents,
   editableDependents,
-  hasChanges,
   dependentsAccordionExpanded,
+  isSaving,
   onDependentsAccordionChange,
   onStartEditing,
   onSaveDependents,
   onCancelEditing,
   onAddDependent,
   onRemoveDependent,
-  onUpdateDependent,
 }) => {
+  const [newDependent, setNewDependent] = useState({
+    firstName: '',
+    lastName: '',
+  });
+
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [dependentToDelete, setDependentToDelete] =
+    useState<DependentDetail | null>(null);
+
+  const handleAddDependent = () => {
+    if (newDependent.firstName.trim() && newDependent.lastName.trim()) {
+      onAddDependent(newDependent);
+      setNewDependent({
+        firstName: '',
+        lastName: '',
+      });
+    }
+  };
+
+  const handleDeleteClick = (dependent: DependentDetail) => {
+    setDependentToDelete(dependent);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = () => {
+    if (dependentToDelete) {
+      onRemoveDependent(dependentToDelete);
+      setDeleteDialogOpen(false);
+      setDependentToDelete(null);
+    }
+  };
+
+  const handleDeleteCancel = () => {
+    setDeleteDialogOpen(false);
+    setDependentToDelete(null);
+  };
   return (
     <Accordion
       expanded={dependentsAccordionExpanded}
@@ -88,14 +114,9 @@ export const DependentsSection: FC<DependentsSectionProps> = ({
       >
         <PeopleIcon color="secondary" />
         <Typography variant="h6">
-          Dependents (
-          {isEditingDependents
-            ? editableDependents.length
-            : employee.dependents.length}
-          )
+          Dependents ({editableDependents?.length})
         </Typography>
 
-        {/* Edit/Save/Cancel Buttons */}
         {!isEditingDependents ? (
           <IconButton
             onClick={(e) => {
@@ -122,7 +143,7 @@ export const DependentsSection: FC<DependentsSectionProps> = ({
                 e.stopPropagation();
                 onSaveDependents();
               }}
-              disabled={!hasChanges}
+              disabled={isSaving}
               sx={{
                 color: 'success.main',
                 '&:hover': {
@@ -132,9 +153,14 @@ export const DependentsSection: FC<DependentsSectionProps> = ({
               }}
               title="Save Changes"
             >
-              <SaveIcon />
+              {isSaving ? (
+                <CircularProgress size={20} color="inherit" />
+              ) : (
+                <SaveIcon />
+              )}
             </IconButton>
             <IconButton
+              disabled={isSaving}
               onClick={(e) => {
                 e.stopPropagation();
                 onCancelEditing();
@@ -155,27 +181,70 @@ export const DependentsSection: FC<DependentsSectionProps> = ({
       </AccordionSummary>
       <AccordionDetails sx={{ flex: 1, p: 0 }}>
         {isEditingDependents ? (
-          // Editable Dependents Form
           <Box sx={{ p: 2 }}>
-            <Box
-              sx={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
-              <Typography variant="subtitle1">Edit Dependents</Typography>
-              <Button
-                startIcon={<AddIcon />}
-                onClick={onAddDependent}
-                variant="outlined"
-                size="small"
+            <Box sx={{ mb: 2 }}>
+              <Typography variant="subtitle1" gutterBottom>
+                Edit Dependents
+              </Typography>
+
+              <Box
+                sx={{
+                  display: 'flex',
+                  gap: 1,
+                  alignItems: 'end',
+                  flexWrap: 'wrap',
+                  maxWidth: '600px',
+                }}
               >
-                Add Dependent
-              </Button>
+                <Box sx={{ flex: '1 1 200px', minWidth: '120px' }}>
+                  <TextField
+                    autoComplete="off"
+                    fullWidth
+                    label="First Name"
+                    value={newDependent.firstName}
+                    onChange={(e) =>
+                      setNewDependent({
+                        ...newDependent,
+                        firstName: e.target.value,
+                      })
+                    }
+                    size="small"
+                  />
+                </Box>
+                <Box sx={{ flex: '1 1 200px', minWidth: '120px' }}>
+                  <TextField
+                    autoComplete="off"
+                    fullWidth
+                    label="Last Name"
+                    value={newDependent.lastName}
+                    onChange={(e) =>
+                      setNewDependent({
+                        ...newDependent,
+                        lastName: e.target.value,
+                      })
+                    }
+                    size="small"
+                  />
+                </Box>
+                <Box sx={{ flex: '0 0 auto', minWidth: '120px' }}>
+                  <Button
+                    variant="contained"
+                    onClick={handleAddDependent}
+                    disabled={
+                      !newDependent.firstName.trim() ||
+                      !newDependent.lastName.trim()
+                    }
+                    startIcon={<PersonAddIcon />}
+                    size="small"
+                    fullWidth
+                  >
+                    Add Dependent
+                  </Button>
+                </Box>
+              </Box>
             </Box>
 
-            {editableDependents.length === 0 ? (
+            {editableDependents?.length === 0 ? (
               <Typography
                 color="text.secondary"
                 sx={{ textAlign: 'center', py: 4 }}
@@ -209,50 +278,20 @@ export const DependentsSection: FC<DependentsSectionProps> = ({
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {editableDependents.map((dependent, index) => (
+                      {editableDependents?.map((dependent) => (
                         <TableRow key={dependent.id} hover>
                           <TableCell>
-                            <Typography variant="body2" fontWeight="medium">
-                              {index + 1}
-                            </Typography>
+                            {dependent.isNew ? (
+                              <PersonAddIcon color="success" />
+                            ) : (
+                              <PersonIcon />
+                            )}
                           </TableCell>
-                          <TableCell>
-                            <TextField
-                              fullWidth
-                              value={dependent.firstName}
-                              onChange={(e) =>
-                                onUpdateDependent(
-                                  index,
-                                  'firstName',
-                                  e.target.value,
-                                )
-                              }
-                              required
-                              size="small"
-                              variant="outlined"
-                              placeholder="Enter first name"
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <TextField
-                              fullWidth
-                              value={dependent.lastName}
-                              onChange={(e) =>
-                                onUpdateDependent(
-                                  index,
-                                  'lastName',
-                                  e.target.value,
-                                )
-                              }
-                              required
-                              size="small"
-                              variant="outlined"
-                              placeholder="Enter last name"
-                            />
-                          </TableCell>
+                          <TableCell>{dependent.firstName}</TableCell>
+                          <TableCell>{dependent.lastName}</TableCell>
                           <TableCell>
                             <IconButton
-                              onClick={() => onRemoveDependent(index)}
+                              onClick={() => handleDeleteClick(dependent)}
                               color="error"
                               size="small"
                               title="Remove dependent"
@@ -268,7 +307,7 @@ export const DependentsSection: FC<DependentsSectionProps> = ({
 
                 {/* Mobile Card View */}
                 <Box sx={{ display: { xs: 'block', md: 'none' } }}>
-                  {editableDependents.map((dependent, index) => (
+                  {editableDependents?.map((dependent, index) => (
                     <Paper
                       key={dependent.id}
                       variant="outlined"
@@ -295,35 +334,11 @@ export const DependentsSection: FC<DependentsSectionProps> = ({
                           gap: 1,
                         }}
                       >
-                        <TextField
-                          fullWidth
-                          label="First Name"
-                          value={dependent.firstName}
-                          onChange={(e) =>
-                            onUpdateDependent(
-                              index,
-                              'firstName',
-                              e.target.value,
-                            )
-                          }
-                          required
-                          size="small"
-                          variant="outlined"
-                        />
-                        <TextField
-                          fullWidth
-                          label="Last Name"
-                          value={dependent.lastName}
-                          onChange={(e) =>
-                            onUpdateDependent(index, 'lastName', e.target.value)
-                          }
-                          required
-                          size="small"
-                          variant="outlined"
-                        />
+                        {dependent.firstName}
+                        {dependent.lastName}
                       </Box>
                       <IconButton
-                        onClick={() => onRemoveDependent(index)}
+                        onClick={() => handleDeleteClick(dependent)}
                         color="error"
                         size="small"
                         title="Remove dependent"
@@ -337,53 +352,46 @@ export const DependentsSection: FC<DependentsSectionProps> = ({
             )}
           </Box>
         ) : // Static Dependents Display
-        employee.dependents.length > 0 ? (
+        editableDependents?.length && editableDependents.length > 0 ? (
           <Grid container spacing={2} sx={{ p: 2 }}>
-            {employee.dependents.map(
-              (dependent: EmployeeDetail['dependents'][0]) => (
-                <Grid key={dependent.id} size={4}>
-                  <Box
+            {editableDependents?.map((dependent: DependentDetail) => (
+              <Grid key={dependent.id} size={4}>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    textAlign: 'center',
+                    p: 2,
+                    border: 1,
+                    borderColor: 'divider',
+                    borderRadius: 1,
+                    bgcolor: 'background.paper',
+                    height: '100%',
+                    minHeight: 140,
+                  }}
+                >
+                  <Avatar
                     sx={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      textAlign: 'center',
-                      p: 2,
-                      border: 1,
-                      borderColor: 'divider',
-                      borderRadius: 1,
-                      bgcolor: 'background.paper',
-                      height: '100%',
-                      minHeight: 140,
+                      width: 48,
+                      height: 48,
+                      bgcolor: 'secondary.light',
+                      // color: 'secondary.contrastText',
+                      color: 'primary.main',
+                      mb: 1,
                     }}
                   >
-                    <Avatar
-                      sx={{
-                        width: 48,
-                        height: 48,
-                        bgcolor: 'secondary.light',
-                        // color: 'secondary.contrastText',
-                        color: 'primary.main',
-                        mb: 1,
-                      }}
-                    >
-                      <PersonIcon />
-                    </Avatar>
-                    <Typography
-                      variant="body2"
-                      fontWeight="medium"
-                      gutterBottom
-                    >
-                      {dependent.firstName} {dependent.lastName}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      Added:{' '}
-                      {new Date(dependent.createdAt).toLocaleDateString()}
-                    </Typography>
-                  </Box>
-                </Grid>
-              ),
-            )}
+                    <PersonIcon />
+                  </Avatar>
+                  <Typography variant="body2" fontWeight="medium" gutterBottom>
+                    {dependent.firstName} {dependent.lastName}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Added: {new Date(dependent.createdAt).toLocaleDateString()}
+                  </Typography>
+                </Box>
+              </Grid>
+            ))}
           </Grid>
         ) : (
           <Typography
@@ -395,6 +403,38 @@ export const DependentsSection: FC<DependentsSectionProps> = ({
           </Typography>
         )}
       </AccordionDetails>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog
+        open={deleteDialogOpen}
+        onClose={handleDeleteCancel}
+        aria-labelledby="delete-dialog-title"
+        aria-describedby="delete-dialog-description"
+      >
+        <DialogTitle id="delete-dialog-title">Remove Dependent</DialogTitle>
+        <DialogContent>
+          <DialogContentText id="delete-dialog-description">
+            Are you sure you want to remove{' '}
+            <strong>
+              {dependentToDelete?.firstName} {dependentToDelete?.lastName}
+            </strong>{' '}
+            from the dependents list? This action can undone by the cancel
+            button.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleDeleteCancel} color="primary">
+            Cancel
+          </Button>
+          <Button
+            onClick={handleDeleteConfirm}
+            color="error"
+            variant="contained"
+          >
+            Remove
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Accordion>
   );
 };

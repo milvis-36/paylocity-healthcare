@@ -1,6 +1,8 @@
 import { faker } from '@faker-js/faker';
+import { eq } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
-import { DiscountService } from '../domain/services/DiscountService';
+import { CONSTANTS } from '../constants';
+import { DiscountService } from '../domain/services/DiscountService/DiscountService';
 import { dbStatus } from './dbStatus';
 import { db } from './index';
 import {
@@ -17,6 +19,8 @@ import {
 } from './schema';
 import { SetupData } from './types';
 
+//TODO: discount service
+
 // Generate random employee data
 function generateEmployee(setupData: SetupData): Employee {
   const firstName = faker.person.firstName();
@@ -29,6 +33,7 @@ function generateEmployee(setupData: SetupData): Employee {
     email: faker.internet.email({ firstName, lastName }),
     payRate: setupData.paycheckValue, // Použij hodnotu z formuláře
     paychecksPerYear: setupData.paychecksAmountPerYear, // Použij hodnotu z formuláře
+    discountPercentage: 0,
     createdDate: faker.date.past().toISOString(),
   };
 }
@@ -46,6 +51,7 @@ function generateDependent(
     firstName,
     lastName,
     employeeId,
+    discountPercentage: 0,
     createdDate: faker.date.past().toISOString(),
   };
 }
@@ -67,8 +73,8 @@ function generateBenefitCost(setupData: SetupData): BenefitCost {
 function generateDiscount(setupData: SetupData): Discount {
   return {
     id: uuidv4(),
-    code: 'NAME_STARTS_WITH_A',
-    description: `${setupData.defaultDiscountPercentage}% sleva pro jména začínající na A`,
+    code: CONSTANTS.discountCodes.nameStartsWithA,
+    description: `Discount for names starting with A`,
     percentage: setupData.defaultDiscountPercentage,
     active: true,
     createdDate: new Date().toISOString(),
@@ -82,9 +88,10 @@ function generateBenefitCostAccepted(
   _setupData: SetupData,
 ): BenefitCostAccepted {
   const firstName = faker.person.firstName();
-  const discountService = new DiscountService();
-  const discountPercentage =
-    discountService.calculateDiscountPercentage(firstName);
+  const discountService = new DiscountService(db);
+  const discountPercentage = discountService.calculateDiscountPercentage({
+    firstName,
+  });
 
   return {
     id: uuidv4(),
@@ -92,7 +99,6 @@ function generateBenefitCostAccepted(
     benefitCostId,
     validFrom: new Date().toISOString(),
     validTo: null, // platí dodnes
-    discountPercentage,
     acceptedAt: new Date().toISOString(),
     createdDate: new Date().toISOString(),
   };
@@ -117,10 +123,16 @@ export async function seedDatabase(setupData: SetupData) {
     );
 
     // Insert default discount
-    console.log('🎯 Inserting default discount...');
-    const defaultDiscount = generateDiscount(setupData);
-    await db.insert(discounts).values(defaultDiscount);
-    console.log(`✅ Inserted discount: ${defaultDiscount.description}`);
+    if (
+      (await db.query.discounts.findFirst({
+        where: eq(discounts.code, CONSTANTS.discountCodes.nameStartsWithA),
+      })) === null
+    ) {
+      const defaultDiscount = generateDiscount(setupData);
+      console.log('🎯 Inserting default discount...');
+      await db.insert(discounts).values(defaultDiscount);
+      console.log(`✅ Inserted discount: ${defaultDiscount.description}`);
+    }
 
     // Generate and insert employees
     const generatedEmployees = [];

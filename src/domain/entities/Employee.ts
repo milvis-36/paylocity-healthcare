@@ -1,7 +1,8 @@
 import { BenefitCost } from './BenefitCost';
 import { Dependent } from './Dependent';
+import { PersonBase } from './base';
 
-export class Employee {
+export class Employee implements PersonBase {
   private readonly _dependents: Dependent[] = [];
 
   constructor(
@@ -12,7 +13,8 @@ export class Employee {
     public readonly cost: BenefitCost,
     public readonly paychecksPerYear: number,
     public readonly payRate: number,
-    public readonly createdDate: Date = new Date(),
+    public readonly discountPercentage: number,
+    public readonly createdDate: Date,
   ) {
     this.validateEmployeeData();
   }

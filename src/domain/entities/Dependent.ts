@@ -7,6 +7,7 @@ export class Dependent {
     public readonly lastName: string,
     public readonly cost: BenefitCost,
     public readonly employeeId: string,
+    public readonly discountPercentage: number = 0,
     public readonly createdDate: Date = new Date(),
   ) {
     this.validateDependentData();

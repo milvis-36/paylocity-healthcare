@@ -4,6 +4,7 @@ export class BenefitCost {
     public readonly employeeCost: number,
     public readonly dependentCost: number,
     public readonly currency: string,
+    public readonly createdDate: Date,
     public readonly validFrom: Date,
     public readonly validTo?: Date,
   ) {

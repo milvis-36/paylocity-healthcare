@@ -2,6 +2,7 @@ import { db } from '@/db/db';
 import { EmployeeCreateSchema } from '@/domain/schemas/employeeSchemas';
 import { EmployeeService } from '@/domain/services';
 import { NextRequest, NextResponse } from 'next/server';
+import { EmailValidationError } from '../../../domain/errors/ValidationError';
 
 export async function POST(request: NextRequest) {
   try {
@@ -43,6 +44,17 @@ export async function POST(request: NextRequest) {
       { status: 201 },
     );
   } catch (error) {
+    if (error instanceof EmailValidationError) {
+      return NextResponse.json(
+        {
+          message: 'Email already exists',
+          error: error.message,
+          code: error.code,
+        },
+        { status: 400 },
+      );
+    }
+
     console.error('Error creating employee:', error);
     return NextResponse.json(
       {

@@ -8,6 +8,7 @@ export type EmployeeDetail = {
   createdDate: string;
   dependents: DependentDetail[];
   benefitsCost: BenefitsCostDetail;
+  discountPercentage: number;
 };
 
 export type DependentDetail = {
@@ -15,6 +16,8 @@ export type DependentDetail = {
   firstName: string;
   lastName: string;
   createdAt: string;
+  discountPercentage: number;
+  isNew?: boolean;
 };
 
 export type BenefitsCostDetail = {

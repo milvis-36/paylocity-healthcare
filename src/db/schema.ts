@@ -9,6 +9,7 @@ export const employees = sqliteTable('employees', {
   email: text('email').notNull().unique(),
   paychecksPerYear: integer('paychecks_per_year').notNull().default(26),
   payRate: real('pay_rate').notNull().default(2000), // $2000 per paycheck
+  discountPercentage: real('discount_percentage').notNull().default(0), // 0-100, calculated discount
   createdDate: text('created_date')
     .notNull()
     .default(sql`CURRENT_TIMESTAMP`),
@@ -22,6 +23,7 @@ export const dependents = sqliteTable('dependents', {
   employeeId: text('employee_id')
     .notNull()
     .references(() => employees.id, { onDelete: 'cascade' }),
+  discountPercentage: real('discount_percentage').notNull().default(0), // 0-100, calculated discount
   createdDate: text('created_date')
     .notNull()
     .default(sql`CURRENT_TIMESTAMP`),
@@ -63,7 +65,6 @@ export const benefitCostsAccepted = sqliteTable('benefit_costs_accepted', {
     .references(() => benefitCosts.id, { onDelete: 'cascade' }),
   validFrom: text('valid_from').notNull(),
   validTo: text('valid_to'), // nullable - null means unlimited
-  discountPercentage: real('discount_percentage').notNull().default(0), // 0-100, calculated discount
   acceptedAt: text('accepted_at')
     .notNull()
     .default(sql`CURRENT_TIMESTAMP`),
@@ -82,7 +83,6 @@ export type NewBenefitCost = typeof benefitCosts.$inferInsert;
 export type Discount = typeof discounts.$inferSelect;
 export type NewDiscount = typeof discounts.$inferInsert;
 export type BenefitCostAccepted = typeof benefitCostsAccepted.$inferSelect;
-export type NewBenefitCostAccepted = typeof benefitCostsAccepted.$inferInsert;
 
 // Relationships
 export const employeesRelations = relations(employees, ({ many }) => ({

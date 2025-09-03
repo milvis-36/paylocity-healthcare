@@ -5,11 +5,8 @@ export interface BenefitCostCurrent {
   dependentCost: number;
   currency: string;
   validFrom: string;
-  validTo?: string;
+  validTo: string | null;
   isActive: boolean;
-  formattedEmployeeCost: string;
-  formattedDependentCost: string;
-  formattedAmount: string;
 }
 
 // Historical benefit cost view model (includes all versions)
@@ -31,9 +28,6 @@ export interface BenefitCostHistorical {
 export interface BenefitCostCreate {
   employeeCost: number;
   dependentCost: number;
-  currency: string;
-  validFrom: Date;
-  validTo?: Date;
 }
 
 // Benefit cost update view model (for changing existing costs)

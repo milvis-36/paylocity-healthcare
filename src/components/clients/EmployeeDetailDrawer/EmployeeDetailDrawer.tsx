@@ -1,37 +1,31 @@
-'use client';
-
-import { BenefitCost } from '@/domain/entities/BenefitCost';
-import { Dependent } from '@/domain/entities/Dependent';
-import { Employee } from '@/domain/entities/Employee';
-import { BenefitsCalculationService } from '@/domain/services/BenefitsCalculationService';
-import { useDeleteEmployeeMutation, useEmployeeDetailQuery } from '@/hooks';
-import { getInitials } from '@/utils';
+import { Employee } from '@/domain/entities';
+import { DiscountCalculator } from '@/domain/services/DiscountService/DiscountCalculator';
+import { DependentDetail } from '@/domain/viewmodels';
+import {
+  useDeleteEmployeeMutation,
+  useDiscountsQuery,
+  useEmployeeDetailQuery,
+  useUpdateDependentsCommitableMutation,
+} from '@/hooks';
+import { useEmployeeDependentsQuery } from '@/hooks/queries';
 import { Close as CloseIcon, Delete as DeleteIcon } from '@mui/icons-material';
 import {
-  Avatar,
   Box,
   CircularProgress,
   Drawer,
   IconButton,
   Typography,
 } from '@mui/material';
-import { FC, useState } from 'react';
+import { FC, useMemo, useState } from 'react';
 import { DeleteConfirmDialog } from '../EmployeeCard/DeleteConfirmDialog';
 import { BenefitsInformation } from './BenefitsInformation';
 import { DependentsSection } from './DependentsSection';
+import { EditableEmployeeName } from './EditableEmployeeName';
 import { EmploymentDetails } from './EmploymentDetails';
 
 interface EmployeeDetailDrawerProps {
   onClose: () => void;
-  employeeId: string | null;
-}
-
-interface EditableDependent {
-  id: string;
-  firstName: string;
-  lastName: string;
-  createdAt: string;
-  isNew?: boolean;
+  employeeId: Employee['id'] | null;
 }
 
 export const EmployeeDetailDrawer: FC<EmployeeDetailDrawerProps> = (props) => {
@@ -39,47 +33,36 @@ export const EmployeeDetailDrawer: FC<EmployeeDetailDrawerProps> = (props) => {
 
   const open = Boolean(employeeId);
   const [isEditingDependents, setIsEditingDependents] = useState(false);
-  const [editableDependents, setEditableDependents] = useState<
-    EditableDependent[]
-  >([]);
-  const [hasChanges, setHasChanges] = useState(false);
   const [benefitsAccordionExpanded, setBenefitsAccordionExpanded] =
     useState(false);
   const [dependentsAccordionExpanded, setDependentsAccordionExpanded] =
     useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
-  const {
-    data: employee,
-    isLoading: isLoadingEmployeeDetail,
-    error: employeeDetailError,
-  } = useEmployeeDetailQuery(employeeId);
+  const discountsQuery = useDiscountsQuery();
+  const employeeDetailQuery = useEmployeeDetailQuery(employeeId);
+  const { data: liveDependents, isLoading: isLoadingLiveDependents } =
+    useEmployeeDependentsQuery({
+      employeeId: employeeId ?? '',
+      enabled: employeeDetailQuery.status === 'success',
+    });
 
   const deleteEmployeeMutation = useDeleteEmployeeMutation();
+  const updateDependentsMutation = useUpdateDependentsCommitableMutation(
+    employeeId ?? '',
+  );
 
-  const benefitsService = new BenefitsCalculationService();
+  const discountCalculator = useMemo(() => {
+    return new DiscountCalculator({
+      discounts: discountsQuery.data ?? [],
+    });
+  }, [discountsQuery.data]);
 
-  // Initialize editable dependents when employee data loads
-  useState(() => {
-    if (employee && editableDependents.length === 0) {
-      setEditableDependents(
-        employee.dependents.map((dep) => ({
-          id: dep.id,
-          firstName: dep.firstName,
-          lastName: dep.lastName,
-          createdAt: dep.createdAt,
-        })),
-      );
-      // Open benefits accordion when employee data loads (if not editing)
-      if (!isEditingDependents) {
-        setBenefitsAccordionExpanded(true);
-      }
-    }
-  });
-
-  if (!employeeId || !open) return null;
-
-  if (isLoadingEmployeeDetail) {
+  const isLoading =
+    employeeDetailQuery.isLoading ||
+    discountsQuery.isLoading ||
+    isLoadingLiveDependents;
+  if (isLoading || !employeeDetailQuery.data) {
     return (
       <Drawer
         anchor="right"
@@ -102,15 +85,17 @@ export const EmployeeDetailDrawer: FC<EmployeeDetailDrawerProps> = (props) => {
           }}
         >
           <CircularProgress />
-          <Typography variant="body1" sx={{ mt: 2 }}>
-            Načítání detailů zaměstnance...
-          </Typography>
+          {open && (
+            <Typography variant="body1" sx={{ mt: 2 }}>
+              Loading employee details...
+            </Typography>
+          )}
         </Box>
       </Drawer>
     );
   }
 
-  if (employeeDetailError || !employee) {
+  if (employeeDetailQuery.error) {
     return (
       <Drawer
         anchor="right"
@@ -134,141 +119,70 @@ export const EmployeeDetailDrawer: FC<EmployeeDetailDrawerProps> = (props) => {
           }}
         >
           <Typography variant="h6" color="error" gutterBottom>
-            Chyba při načítání
+            Load failed
           </Typography>
           <Typography variant="body2" color="text.secondary" align="center">
-            Nepodařilo se načíst detail zaměstnance. Zkuste to prosím znovu.
+            Failed to load employee details. Please try again.
           </Typography>
         </Box>
       </Drawer>
     );
   }
 
+  const employee = employeeDetailQuery.data;
+
   // Dependents editing functions
   const startEditingDependents = () => {
-    setEditableDependents(
-      employee.dependents.map((dep) => ({
-        id: dep.id,
-        firstName: dep.firstName,
-        lastName: dep.lastName,
-        createdAt: dep.createdAt,
-      })),
-    );
     setIsEditingDependents(true);
-    setHasChanges(false);
-    setBenefitsAccordionExpanded(false); // Collapse benefits accordion when editing starts
-    setDependentsAccordionExpanded(true); // Always open dependents accordion when editing starts
+    setBenefitsAccordionExpanded(false);
+    setDependentsAccordionExpanded(true);
   };
 
   const cancelEditingDependents = () => {
     setIsEditingDependents(false);
-    setHasChanges(false);
-    setBenefitsAccordionExpanded(true); // Reopen benefits accordion when editing is cancelled
+    setBenefitsAccordionExpanded(false);
+    updateDependentsMutation.cancelMutation();
   };
 
-  const addDependent = () => {
-    const newDependent: EditableDependent = {
+  const addDependent = (dependent: { firstName: string; lastName: string }) => {
+    if (!employeeId) {
+      return;
+    }
+
+    const newDependent: DependentDetail = {
       id: `temp-${Date.now()}`,
-      firstName: '',
-      lastName: '',
+      firstName: dependent.firstName,
+      lastName: dependent.lastName,
       createdAt: new Date().toISOString(),
+      discountPercentage: discountCalculator.calculateDiscountPercentage({
+        firstName: dependent.firstName,
+      }),
       isNew: true,
     };
-    setEditableDependents([newDependent, ...editableDependents]);
-    setHasChanges(true);
+    updateDependentsMutation.mutate([...(liveDependents ?? []), newDependent]);
   };
 
-  const removeDependent = (index: number) => {
-    setEditableDependents(editableDependents.filter((_, i) => i !== index));
-    setHasChanges(true);
+  const removeDependent = (dependent: DependentDetail) => {
+    updateDependentsMutation.mutate([
+      ...(liveDependents ?? []).filter((d) => d.id !== dependent.id),
+    ]);
   };
 
-  const updateDependent = (
-    index: number,
-    field: keyof EditableDependent,
-    value: string,
-  ) => {
-    setEditableDependents(
-      editableDependents.map((dep, i) =>
-        i === index ? { ...dep, [field]: value } : dep,
-      ),
-    );
-    setHasChanges(true);
-  };
-
-  const saveDependents = async () => {
-    // TODO: Implement API call to save dependents
-    console.log('Saving dependents:', editableDependents);
-
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-
+  const saveDependents = () => {
+    updateDependentsMutation.commitAsync();
     setIsEditingDependents(false);
-    setHasChanges(false);
-    setBenefitsAccordionExpanded(true); // Reopen benefits accordion when editing is saved
-    // In real app, you would update the employee data here
+    setBenefitsAccordionExpanded(true);
   };
 
-  // Calculate live preview of benefits costs
-  const getLiveBenefitsPreview = () => {
-    try {
-      const tempEmployee = new Employee(
-        employee.id,
-        employee.firstName,
-        employee.lastName,
-        employee.email,
-        new BenefitCost(
-          employee.id,
-          1000, // employee cost
-          500, // dependent cost
-          'USD',
-          new Date(),
-        ),
-        employee.paychecksPerYear,
-        employee.payRate,
-        new Date(employee.createdDate),
-      );
-
-      // Add dependents to the employee
-      editableDependents.forEach((dep) => {
-        tempEmployee.addDependent(
-          new Dependent(
-            dep.id,
-            dep.firstName,
-            dep.lastName,
-            new BenefitCost(dep.id, 1000, 500, 'USD', new Date()),
-            employee.id,
-            new Date(dep.createdAt),
-          ),
-        );
-      });
-
-      return benefitsService.getBenefitsBreakdown(tempEmployee);
-    } catch {
-      return null;
-    }
-  };
-
-  const liveBenefits = getLiveBenefitsPreview();
-  const originalBenefits = employee.benefitsCost;
-
-  // Delete employee functions
   const handleDeleteClick = () => {
     setDeleteDialogOpen(true);
   };
 
   const handleDeleteConfirm = async () => {
-    if (!employee) return;
+    await deleteEmployeeMutation.mutateAsync(employee.id);
 
-    try {
-      await deleteEmployeeMutation.mutateAsync(employee.id);
-
-      // Close dialog and drawer
-      setDeleteDialogOpen(false);
-      onClose();
-    } catch (error) {
-      console.error('Error deleting employee:', error);
-    }
+    setDeleteDialogOpen(false);
+    onClose();
   };
 
   const handleDeleteCancel = () => {
@@ -279,7 +193,11 @@ export const EmployeeDetailDrawer: FC<EmployeeDetailDrawerProps> = (props) => {
     <Drawer
       anchor="right"
       open={open}
-      onClose={onClose}
+      onClose={() => {
+        onClose();
+        setIsEditingDependents(false);
+        updateDependentsMutation.cancelMutation();
+      }}
       sx={{
         '& .MuiDrawer-paper': {
           width: { xs: '100%', sm: 500, md: 600 },
@@ -288,7 +206,6 @@ export const EmployeeDetailDrawer: FC<EmployeeDetailDrawerProps> = (props) => {
       }}
     >
       <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-        {/* Header */}
         <Box
           sx={{
             p: 3,
@@ -297,7 +214,6 @@ export const EmployeeDetailDrawer: FC<EmployeeDetailDrawerProps> = (props) => {
             position: 'relative',
           }}
         >
-          {/* Action Buttons - positioned absolutely on top */}
           <Box
             sx={{
               position: 'absolute',
@@ -323,94 +239,30 @@ export const EmployeeDetailDrawer: FC<EmployeeDetailDrawerProps> = (props) => {
             </IconButton>
           </Box>
 
-          {/* Employee Info - with responsive layout */}
-          <Box
-            sx={{
-              display: 'flex',
-              flexDirection: { xs: 'column', sm: 'row' },
-              alignItems: { xs: 'center', sm: 'flex-start' },
-              textAlign: { xs: 'center', sm: 'left' },
-              pt: { xs: 6, sm: 0 }, // Add top padding on mobile to avoid button overlap
-              mb: 2,
-            }}
-          >
-            <Avatar
-              sx={{
-                width: { xs: 60, sm: 80 },
-                height: { xs: 60, sm: 80 },
-                bgcolor: 'primary.contrastText',
-                color: 'primary.main',
-                fontSize: { xs: '1.5rem', sm: '2rem' },
-                fontWeight: 'bold',
-                mr: { xs: 0, sm: 3 },
-                mb: { xs: 2, sm: 0 },
-              }}
-            >
-              {getInitials(employee.firstName, employee.lastName)}
-            </Avatar>
-            <Box>
-              <Typography
-                variant="h4"
-                component="h1"
-                gutterBottom
-                sx={{
-                  fontSize: { xs: '1.5rem', sm: '2.125rem' },
-                }}
-              >
-                {employee.firstName} {employee.lastName}
-              </Typography>
-              <Typography
-                variant="body1"
-                sx={{
-                  opacity: 0.9,
-                  fontSize: { xs: '0.875rem', sm: '1rem' },
-                  mb: 0.5,
-                }}
-              >
-                {employee.email}
-              </Typography>
-              <Typography
-                variant="caption"
-                sx={{
-                  opacity: 0.7,
-                  fontSize: { xs: '0.75rem', sm: '0.875rem' },
-                }}
-              >
-                {employee.id}
-              </Typography>
-            </Box>
-          </Box>
+          <EditableEmployeeName employee={employee} />
         </Box>
 
-        {/* Content */}
         <Box sx={{ flex: 1, overflow: 'auto', p: 2 }}>
-          {/* Employment Details */}
           <EmploymentDetails employee={employee} />
 
-          {/* Benefits Information */}
           <BenefitsInformation
             employee={employee}
-            isEditingDependents={isEditingDependents}
-            liveBenefits={liveBenefits}
-            originalBenefits={originalBenefits}
+            liveDependents={liveDependents}
             benefitsAccordionExpanded={benefitsAccordionExpanded}
             onBenefitsAccordionChange={setBenefitsAccordionExpanded}
           />
 
-          {/* Dependents */}
           <DependentsSection
-            employee={employee}
             isEditingDependents={isEditingDependents}
-            editableDependents={editableDependents}
-            hasChanges={hasChanges}
+            editableDependents={liveDependents}
             dependentsAccordionExpanded={dependentsAccordionExpanded}
+            isSaving={updateDependentsMutation.isPending}
             onDependentsAccordionChange={setDependentsAccordionExpanded}
             onStartEditing={startEditingDependents}
             onSaveDependents={saveDependents}
             onCancelEditing={cancelEditingDependents}
             onAddDependent={addDependent}
-            onRemoveDependent={removeDependent}
-            onUpdateDependent={updateDependent}
+            onRemoveDependent={(dependent) => removeDependent(dependent)}
           />
         </Box>
       </Box>

@@ -1,59 +1,27 @@
 'use client';
 
 import {
-  Add as AddIcon,
-  Edit as EditIcon,
-  ToggleOff as ToggleOffIcon,
-  ToggleOn as ToggleOnIcon,
-} from '@mui/icons-material';
+  BenefitCostDialog,
+  BenefitCostsTable,
+  DiscountsTable,
+} from '@/components/clients';
+import {
+  useBenefitCostsQuery,
+  useDiscountsQuery,
+  useUpdateDiscountMutation,
+} from '@/hooks';
+import { Edit as EditIcon } from '@mui/icons-material';
 import {
   Box,
   Button,
-  Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControl,
-  IconButton,
-  InputLabel,
-  MenuItem,
   Paper,
-  Select,
   Tab,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   Tabs,
-  TextField,
-  Tooltip,
   Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
 import { FC, useState } from 'react';
-
-interface Discount {
-  id: string;
-  code: string;
-  description: string;
-  percentage: number;
-  active: boolean;
-  createdDate: Date;
-}
-
-interface BenefitCost {
-  id: string;
-  employeeCost: number;
-  dependentCost: number;
-  currency: string;
-  validFrom: Date;
-  validTo?: Date;
-  createdDate: Date;
-}
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -80,88 +48,24 @@ function TabPanel(props: TabPanelProps) {
 const SettingsPage: FC = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-  const isTablet = useMediaQuery(theme.breakpoints.down('lg'));
 
-  const [discounts, setDiscounts] = useState<Discount[]>([
-    {
-      id: '1',
-      code: 'NAME_STARTS_WITH_A',
-      description: '10% discount for names starting with A',
-      percentage: 10,
-      active: true,
-      createdDate: new Date('2024-01-01'),
-    },
-  ]);
+  // Query hooks
+  const {
+    data: benefitCosts = [],
+    isLoading: benefitCostsLoading,
+    error: benefitCostsError,
+  } = useBenefitCostsQuery();
 
-  const [benefitCosts, setBenefitCosts] = useState<BenefitCost[]>([
-    {
-      id: '1',
-      employeeCost: 1000,
-      dependentCost: 500,
-      currency: 'USD',
-      validFrom: new Date('2024-01-01'),
-      validTo: undefined,
-      createdDate: new Date('2024-01-01'),
-    },
-  ]);
+  const {
+    data: discounts = [],
+    isLoading: discountsLoading,
+    error: discountsError,
+  } = useDiscountsQuery();
 
-  const [newBenefitCost, setNewBenefitCost] = useState({
-    employeeCost: 0,
-    dependentCost: 0,
-    currency: 'USD',
-  });
+  const updateDiscountMutation = useUpdateDiscountMutation();
 
   const [activeTab, setActiveTab] = useState(0);
   const [showAddDialog, setShowAddDialog] = useState(false);
-
-  const addBenefitCost = () => {
-    if (!newBenefitCost.employeeCost && !newBenefitCost.dependentCost) return;
-
-    const today = new Date();
-
-    // End the current version
-    const updatedBenefitCosts = benefitCosts.map((bc) => {
-      if (!bc.validTo) {
-        return {
-          ...bc,
-          validTo: today, // End today
-        };
-      }
-      return bc;
-    });
-
-    // Create new version
-    const benefitCost: BenefitCost = {
-      id: Math.random().toString(36).substr(2, 9),
-      employeeCost: newBenefitCost.employeeCost,
-      dependentCost: newBenefitCost.dependentCost,
-      currency: newBenefitCost.currency,
-      validFrom: today, // Start today
-      validTo: undefined, // No end date
-      createdDate: new Date(),
-    };
-
-    setBenefitCosts([...updatedBenefitCosts, benefitCost]);
-    setNewBenefitCost({
-      employeeCost: 0,
-      dependentCost: 0,
-      currency: 'USD',
-    });
-  };
-
-  const toggleDiscountActive = (id: string) => {
-    setDiscounts(
-      discounts.map((d) => (d.id === id ? { ...d, active: !d.active } : d)),
-    );
-  };
-
-  const deleteDiscount = (id: string) => {
-    setDiscounts(discounts.filter((d) => d.id !== id));
-  };
-
-  const deleteBenefitCost = (id: string) => {
-    setBenefitCosts(benefitCosts.filter((b) => b.id !== id));
-  };
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setActiveTab(newValue);
@@ -205,244 +109,36 @@ const SettingsPage: FC = () => {
         </Tabs>
 
         <TabPanel value={activeTab} index={0}>
-          <Box sx={{ p: 2 }}>
-            <TableContainer component={Paper} variant="outlined">
-              <Table size={isMobile ? 'small' : 'medium'}>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Employee Cost</TableCell>
-                    <TableCell>Dependent Cost</TableCell>
-                    <TableCell>Currency</TableCell>
-                    {!isMobile && <TableCell>Valid From</TableCell>}
-                    {!isMobile && <TableCell>Valid To</TableCell>}
-                    {!isMobile && <TableCell>Created</TableCell>}
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {benefitCosts
-                    .sort(
-                      (a, b) => b.validFrom.getTime() - a.validFrom.getTime(),
-                    )
-                    .map((benefitCost) => (
-                      <TableRow key={benefitCost.id}>
-                        <TableCell>
-                          <Typography
-                            variant="body2"
-                            sx={{ fontWeight: 'medium' }}
-                          >
-                            {benefitCost.employeeCost}
-                          </Typography>
-                        </TableCell>
-                        <TableCell>
-                          <Typography
-                            variant="body2"
-                            sx={{ fontWeight: 'medium' }}
-                          >
-                            {benefitCost.dependentCost}
-                          </Typography>
-                        </TableCell>
-                        <TableCell>{benefitCost.currency}</TableCell>
-                        {!isMobile && (
-                          <TableCell>
-                            {benefitCost.validFrom.toLocaleDateString()}
-                          </TableCell>
-                        )}
-                        {!isMobile && (
-                          <TableCell>
-                            {benefitCost.validTo
-                              ? benefitCost.validTo.toLocaleDateString()
-                              : 'Unlimited'}
-                          </TableCell>
-                        )}
-                        {!isMobile && (
-                          <TableCell>
-                            {benefitCost.createdDate.toLocaleDateString()}
-                          </TableCell>
-                        )}
-                      </TableRow>
-                    ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </Box>
+          <BenefitCostsTable
+            benefitCosts={benefitCosts}
+            isLoading={benefitCostsLoading}
+            error={benefitCostsError}
+          />
         </TabPanel>
 
         <TabPanel value={activeTab} index={1}>
-          <Box sx={{ p: 2 }}>
-            <TableContainer component={Paper} variant="outlined">
-              <Table size={isMobile ? 'small' : 'medium'}>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Code</TableCell>
-                    {!isMobile && <TableCell>Description</TableCell>}
-                    <TableCell>Percentage</TableCell>
-                    <TableCell>Status</TableCell>
-                    {!isMobile && <TableCell>Created</TableCell>}
-                    <TableCell>Actions</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {discounts.map((discount) => (
-                    <TableRow key={discount.id}>
-                      <TableCell>
-                        <Typography
-                          variant="body2"
-                          sx={{ fontWeight: 'medium' }}
-                        >
-                          {discount.code}
-                        </Typography>
-                      </TableCell>
-                      {!isMobile && (
-                        <TableCell>
-                          <Typography variant="body2" sx={{ maxWidth: 200 }}>
-                            {discount.description}
-                          </Typography>
-                        </TableCell>
-                      )}
-                      <TableCell>
-                        <Box
-                          sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 1,
-                          }}
-                        >
-                          <Chip
-                            label={`${discount.percentage}%`}
-                            size="small"
-                            color="primary"
-                            variant="outlined"
-                          />
-                          <Tooltip title="Edit">
-                            <IconButton
-                              size="small"
-                              color="primary"
-                              onClick={() => {
-                                // TODO: Implement edit discount
-                              }}
-                            >
-                              <EditIcon />
-                            </IconButton>
-                          </Tooltip>
-                        </Box>
-                      </TableCell>
-
-                      <TableCell>
-                        <Chip
-                          label={discount.active ? 'Active' : 'Inactive'}
-                          color={discount.active ? 'success' : 'default'}
-                          size="small"
-                        />
-                      </TableCell>
-                      {!isMobile && (
-                        <TableCell>
-                          {discount.createdDate.toLocaleDateString()}
-                        </TableCell>
-                      )}
-                      <TableCell>
-                        <Box sx={{ display: 'flex', gap: 1 }}>
-                          <Tooltip
-                            title={discount.active ? 'Disable' : 'Enable'}
-                          >
-                            <IconButton
-                              size="small"
-                              onClick={() => toggleDiscountActive(discount.id)}
-                              color={discount.active ? 'warning' : 'success'}
-                            >
-                              {discount.active ? (
-                                <ToggleOffIcon />
-                              ) : (
-                                <ToggleOnIcon />
-                              )}
-                            </IconButton>
-                          </Tooltip>
-                        </Box>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </Box>
+          <DiscountsTable
+            discounts={discounts}
+            onUpdate={async (discount) => {
+              await updateDiscountMutation.mutateAsync({
+                id: discount.id,
+                active: discount.active,
+                percentage: discount.percentage,
+              });
+            }}
+            isLoading={discountsLoading}
+            error={discountsError}
+          />
         </TabPanel>
       </Paper>
 
-      {/* Add Dialog */}
-      <Dialog
-        open={showAddDialog}
-        onClose={() => setShowAddDialog(false)}
-        maxWidth="md"
-        fullWidth
-      >
-        <DialogTitle>Update Benefit Cost</DialogTitle>
-        <DialogContent>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
-              gap: 2,
-              pt: 1,
-            }}
-          >
-            <TextField
-              id="employeeCost"
-              label="Employee Cost"
-              type="number"
-              inputProps={{ min: 0 }}
-              value={newBenefitCost.employeeCost}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setNewBenefitCost({
-                  ...newBenefitCost,
-                  employeeCost: Number(e.target.value),
-                })
-              }
-              fullWidth
-              size="small"
-            />
-            <TextField
-              id="dependentCost"
-              label="Dependent Cost"
-              type="number"
-              inputProps={{ min: 0 }}
-              value={newBenefitCost.dependentCost}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setNewBenefitCost({
-                  ...newBenefitCost,
-                  dependentCost: Number(e.target.value),
-                })
-              }
-              fullWidth
-              size="small"
-            />
-            <TextField
-              id="currency"
-              label="Currency"
-              value={newBenefitCost.currency}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setNewBenefitCost({
-                  ...newBenefitCost,
-                  currency: e.target.value,
-                })
-              }
-              fullWidth
-              size="small"
-            />
-          </Box>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setShowAddDialog(false)}>Cancel</Button>
-          <Button
-            variant="contained"
-            onClick={() => {
-              addBenefitCost();
-              setShowAddDialog(false);
-            }}
-            startIcon={<AddIcon />}
-          >
-            Update Benefit Cost
-          </Button>
-        </DialogActions>
-      </Dialog>
+      {showAddDialog && (
+        <BenefitCostDialog
+          open={showAddDialog}
+          onClose={() => setShowAddDialog(false)}
+          benefitCosts={benefitCosts?.[0]}
+        />
+      )}
     </Box>
   );
 };

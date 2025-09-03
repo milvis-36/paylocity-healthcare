@@ -5,6 +5,8 @@ import {
   EmployeeCreateInput,
   EmployeeCreateSchema,
 } from '@/domain/schemas/employeeSchemas';
+import { useCreateEmployeeMutation } from '@/hooks/mutations';
+import { useEmployeeDefaultsQuery } from '@/hooks/queries';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   ArrowBack as ArrowBackIcon,
@@ -51,13 +53,14 @@ const steps = [
 export const CreateEmployeeWizard = () => {
   const router = useRouter();
   const [activeStep, setActiveStep] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [defaultsLoaded, setDefaultsLoaded] = useState(false);
   const [dependents, setDependents] = useState<DependentCreateInput[]>([]);
   const [newDependent, setNewDependent] = useState<DependentCreateInput>({
     firstName: '',
     lastName: '',
   });
+
+  const createEmployeeMutation = useCreateEmployeeMutation();
+  const employeeDefaultsQuery = useEmployeeDefaultsQuery();
 
   const {
     control,
@@ -78,25 +81,13 @@ export const CreateEmployeeWizard = () => {
     },
   });
 
-  // Load default values on component mount
+  // Load default values when query data is available
   useEffect(() => {
-    const loadDefaults = async () => {
-      try {
-        const response = await fetch('/api/employees/defaults');
-        if (response.ok) {
-          const defaults = await response.json();
-          setValue('payRate', defaults.payRate);
-          setValue('paychecksPerYear', defaults.paychecksPerYear);
-        }
-      } catch (error) {
-        console.error('Failed to load default values:', error);
-      } finally {
-        setDefaultsLoaded(true);
-      }
-    };
-
-    loadDefaults();
-  }, [setValue]);
+    if (employeeDefaultsQuery.data) {
+      setValue('payRate', employeeDefaultsQuery.data.payRate);
+      setValue('paychecksPerYear', employeeDefaultsQuery.data.paychecksPerYear);
+    }
+  }, [employeeDefaultsQuery.data, setValue]);
 
   const addDependent = () => {
     if (newDependent.firstName.trim() && newDependent.lastName.trim()) {
@@ -137,37 +128,13 @@ export const CreateEmployeeWizard = () => {
   };
 
   const onSubmit = async (data: EmployeeCreateInput) => {
-    setLoading(true);
-    try {
-      const employeeData = {
-        ...data,
-        dependents,
-      };
+    const employeeData = {
+      ...data,
+      dependents,
+    };
 
-      const response = await fetch('/api/employees', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(employeeData),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to create employee');
-      }
-
-      const result = await response.json();
-      console.log('Employee created successfully:', result);
-
-      // Navigate back to list
-      router.push('/list');
-    } catch (error) {
-      console.error('Error saving employee:', error);
-      // TODO: Show error message to user
-    } finally {
-      setLoading(false);
-    }
+    await createEmployeeMutation.mutateAsync(employeeData);
+    router.push('/list');
   };
 
   const handleCancel = () => {
@@ -176,7 +143,6 @@ export const CreateEmployeeWizard = () => {
 
   return (
     <Container maxWidth="md" sx={{ py: 4 }}>
-      {/* Header */}
       <Box sx={{ display: 'flex', alignItems: 'center', mb: 4 }}>
         <Button
           startIcon={<ArrowBackIcon />}
@@ -190,13 +156,19 @@ export const CreateEmployeeWizard = () => {
         </Typography>
       </Box>
 
-      {/* Stepper */}
       <Paper sx={{ p: 3, mb: 4 }}>
         <Stepper activeStep={activeStep} orientation="vertical">
           {steps.map((step, index) => (
             <Step key={step.label}>
               <StepLabel
-                StepIconComponent={() => step.icon}
+                slotProps={{
+                  stepIcon: {
+                    sx: {
+                      color: 'primary.main',
+                    },
+                    component: () => step.icon,
+                  },
+                }}
                 error={
                   (index === 0 &&
                     (!!errors.firstName ||
@@ -219,6 +191,7 @@ export const CreateEmployeeWizard = () => {
                           render={({ field }) => (
                             <TextField
                               {...field}
+                              autoComplete="off"
                               fullWidth
                               label="First Name"
                               error={!!errors.firstName}
@@ -235,6 +208,7 @@ export const CreateEmployeeWizard = () => {
                           render={({ field }) => (
                             <TextField
                               {...field}
+                              autoComplete="off"
                               fullWidth
                               label="Last Name"
                               error={!!errors.lastName}
@@ -251,6 +225,7 @@ export const CreateEmployeeWizard = () => {
                           render={({ field }) => (
                             <TextField
                               {...field}
+                              autoComplete="off"
                               fullWidth
                               label="Email"
                               type="email"
@@ -273,13 +248,14 @@ export const CreateEmployeeWizard = () => {
                           render={({ field }) => (
                             <TextField
                               {...field}
+                              autoComplete="off"
                               fullWidth
                               label="Pay Rate per Paycheck"
                               type="number"
                               error={!!errors.payRate}
                               helperText={
                                 errors.payRate?.message ||
-                                (!defaultsLoaded
+                                (employeeDefaultsQuery.isLoading
                                   ? 'Loading default value...'
                                   : 'Default suggested value')
                               }
@@ -287,7 +263,7 @@ export const CreateEmployeeWizard = () => {
                                 startAdornment: '$',
                               }}
                               required
-                              disabled={!defaultsLoaded}
+                              disabled={employeeDefaultsQuery.isLoading}
                               onChange={(e) =>
                                 field.onChange(parseFloat(e.target.value) || 0)
                               }
@@ -302,18 +278,19 @@ export const CreateEmployeeWizard = () => {
                           render={({ field }) => (
                             <TextField
                               {...field}
+                              autoComplete="off"
                               fullWidth
                               label="Paychecks per Year"
                               type="number"
                               error={!!errors.paychecksPerYear}
                               helperText={
                                 errors.paychecksPerYear?.message ||
-                                (!defaultsLoaded
+                                (employeeDefaultsQuery.isLoading
                                   ? 'Loading default value...'
                                   : 'Common: 12 (Monthly), 24 (Semi-monthly), 26 (Bi-weekly), 52 (Weekly)')
                               }
                               required
-                              disabled={!defaultsLoaded}
+                              disabled={employeeDefaultsQuery.isLoading}
                               onChange={(e) =>
                                 field.onChange(parseInt(e.target.value) || 0)
                               }
@@ -345,6 +322,7 @@ export const CreateEmployeeWizard = () => {
                           >
                             <Box sx={{ flex: '1 1 200px', minWidth: '120px' }}>
                               <TextField
+                                autoComplete="off"
                                 fullWidth
                                 label="First Name"
                                 value={newDependent.firstName}
@@ -359,6 +337,7 @@ export const CreateEmployeeWizard = () => {
                             </Box>
                             <Box sx={{ flex: '1 1 200px', minWidth: '120px' }}>
                               <TextField
+                                autoComplete="off"
                                 fullWidth
                                 label="Last Name"
                                 value={newDependent.lastName}
@@ -421,10 +400,12 @@ export const CreateEmployeeWizard = () => {
                       <Button
                         variant="contained"
                         onClick={handleSubmit(onSubmit)}
-                        disabled={loading}
+                        disabled={createEmployeeMutation.isPending}
                         startIcon={<SaveIcon />}
                       >
-                        {loading ? 'Saving...' : 'Save Employee'}
+                        {createEmployeeMutation.isPending
+                          ? 'Saving...'
+                          : 'Save Employee'}
                       </Button>
                     ) : (
                       <Button variant="contained" onClick={handleNext}>

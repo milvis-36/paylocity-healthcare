@@ -1,241 +1,168 @@
-import { Database } from '../../db/db';
-import { BenefitCost, Dependent, Employee } from '../entities';
-import { EmployeeCreate, EmployeeDetail, EmployeeInfo } from '../viewmodels';
+import { eq, inArray } from 'drizzle-orm';
+import {
+  benefitCostsAccepted,
+  Database,
+  dependents as dependentsTable,
+  employees,
+} from '../../db';
+import { BenefitCostAccepted, Dependent, Employee } from '../entities';
+import { EmailValidationError } from '../errors/ValidationError';
+import {
+  DependentDetail,
+  EmployeeCreate,
+  EmployeeDetail,
+  EmployeeInfo,
+} from '../viewmodels';
 import { BenefitCostService } from './BenefitCostService';
-import { BenefitsCalculationService } from './BenefitsCalculationService';
-import { DiscountService } from './DiscountService';
+import { costCalculator } from './CostCalculator';
+import { dateTimeService } from './DateTimeService';
+import { DiscountService } from './DiscountService/DiscountService';
+import { generateId } from './utils';
 
 export class EmployeeService {
   private discountService: DiscountService;
-  private benefitsCalculationService: BenefitsCalculationService;
   private benefitCostService: BenefitCostService;
 
-  constructor(private db: Database = db) {
-    this.discountService = new DiscountService();
-    this.benefitsCalculationService = new BenefitsCalculationService();
+  constructor(private db: Database) {
+    this.discountService = new DiscountService(db);
     this.benefitCostService = new BenefitCostService(db);
   }
 
   async createEmployee(data: EmployeeCreate): Promise<Employee> {
-    // Generate ID
-    const employeeId = this.generateId();
+    const employeeId = generateId();
+    const { nowDate: now } = dateTimeService.getNow();
 
-    // Get current default benefit costs
-    const defaults = await this.benefitCostService.getDefaults();
+    const isEmailUnique = await this.db.query.employees.findFirst({
+      where: eq(employees.email, data.email),
+    });
+    if (isEmailUnique) {
+      throw new EmailValidationError(data.email);
+    }
 
-    // Use current employee benefit cost or create default if none exists
-    const employeeBenefitCost = defaults.employee
-      ? new BenefitCost(
-          defaults.employee.id,
-          defaults.employee.amount,
-          defaults.employee.currency,
-          defaults.employee.type,
-          new Date(defaults.employee.validFrom),
-          defaults.employee.validTo
-            ? new Date(defaults.employee.validTo)
-            : undefined,
-        )
-      : new BenefitCost(
-          this.generateId(),
-          1000, // $1000 per year fallback
-          'USD',
-          'employee',
-          new Date(),
-        );
+    const currentCosts = await this.benefitCostService.getCurrentBenefitCosts(
+      now,
+    );
 
-    // Calculate discount based on business rules
-    // TODO: Use discountPercentage when implementing BenefitCostAccepted persistence
-    // const discountPercentage = this.discountService.calculateDiscountPercentage(
-    //   data.firstName,
-    // );
+    const employeeDiscountPercentage =
+      await this.discountService.calculateDiscountPercentage(data);
 
-    // Create Employee entity
     const employee = new Employee(
       employeeId,
       data.firstName,
       data.lastName,
       data.email,
-      employeeBenefitCost,
+      currentCosts,
       data.paychecksPerYear,
       data.payRate,
-      new Date(),
+      employeeDiscountPercentage,
+      now,
     );
 
-    // Create BenefitCostAccepted with calculated discount
-    // TODO: Save BenefitCostAccepted to database when implementing persistence
-    // const benefitCostAccepted = new BenefitCostAccepted(
-    //   this.generateId(),
-    //   employeeId,
-    //   employeeBenefitCost.id,
-    //   new Date(),
-    //   null, // platí dodnes
-    //   discountPercentage, // spočítaná sleva
-    // );
+    const benefitCostAccepted = new BenefitCostAccepted(
+      generateId(),
+      employeeId,
+      currentCosts.id,
+      now,
+      null,
+    );
 
-    // Add dependents if provided
-    if (data.dependents && data.dependents.length > 0) {
+    if (data?.dependents?.length) {
       for (const dependentData of data.dependents) {
-        // Use current dependent benefit cost or create default if none exists
-        const dependentBenefitCost = defaults.dependent
-          ? new BenefitCost(
-              defaults.dependent.id,
-              defaults.dependent.amount,
-              defaults.dependent.currency,
-              defaults.dependent.type,
-              new Date(defaults.dependent.validFrom),
-              defaults.dependent.validTo
-                ? new Date(defaults.dependent.validTo)
-                : undefined,
-            )
-          : new BenefitCost(
-              this.generateId(),
-              500, // $500 per year fallback
-              'USD',
-              'dependent',
-              new Date(),
-            );
+        const dependentDiscountPercentage =
+          await this.discountService.calculateDiscountPercentage(dependentData);
 
         const dependent = new Dependent(
-          this.generateId(),
+          generateId(),
           dependentData.firstName,
           dependentData.lastName,
-          dependentBenefitCost,
+          currentCosts,
           employeeId,
-          new Date(),
+          dependentDiscountPercentage,
+          now,
         );
 
         employee.addDependent(dependent);
       }
     }
 
-    // TODO: Save all entities to database
-    // await this.save(employee);
-    // await this.saveBenefitCostAccepted(benefitCostAccepted);
-    // await this.saveDependents(employee.dependents);
+    await this.save(employee);
+    await this.saveDependents([...employee.dependents]);
+    await this.saveBenefitCostAccepted(benefitCostAccepted);
 
     return employee;
   }
 
-  async findById(_id: string): Promise<Employee | null> {
-    // TODO: Implement with Drizzle ORM
-    // const row = await this.db.query.employees.findFirst({
-    //   where: eq(employees.id, id),
-    //   with: { dependents: true }
-    // });
-    // return row ? this.mapRowToEmployee(row) : null;
-    throw new Error('Not implemented yet');
-  }
-
   async findAll(): Promise<EmployeeInfo[]> {
-    const today = new Date();
+    const { nowIso } = dateTimeService.getNow();
     const rows = await this.db.query.employees.findMany({
       with: {
         dependents: {
           columns: {
             id: true,
+            discountPercentage: true,
           },
         },
         benefitCostsAccepted: {
           where(fields, operators) {
             return operators.and(
-              operators.lte(fields.validFrom, today.toISOString()),
+              operators.lte(fields.validFrom, nowIso),
               operators.or(
                 operators.isNull(fields.validTo),
-                operators.gte(fields.validTo, today.toISOString()),
+                operators.gte(fields.validTo, nowIso),
               ),
             );
           },
           with: {
             benefitCost: {
               columns: {
-                amount: true,
+                employeeCost: true,
+                dependentCost: true,
                 currency: true,
-                type: true,
               },
             },
-          },
-          columns: {
-            discountPercentage: true,
           },
         },
       },
       orderBy: (employees, { desc }) => [desc(employees.createdDate)],
     });
 
-    return rows.map<EmployeeInfo>((row) => ({
-      id: row.id,
-      email: row.email,
-      firstName: row.firstName,
-      lastName: row.lastName,
-      paychecksPerYear: row.paychecksPerYear,
-      payRate: row.payRate,
-      dependentsCount: row.dependents.length,
-      totalBenefitsCost: row.benefitCostsAccepted.reduce((acc, item) => {
-        return (
-          acc +
-          this.discountService.calculateDiscountedAmount(
-            item.benefitCost.amount,
-            item.discountPercentage,
-          )
-        );
-      }, 0),
-    }));
+    return rows.map<EmployeeInfo>((row) => {
+      const cost = row.benefitCostsAccepted.at(0)?.benefitCost;
+
+      return {
+        id: row.id,
+        email: row.email,
+        firstName: row.firstName,
+        lastName: row.lastName,
+        paychecksPerYear: row.paychecksPerYear,
+        payRate: row.payRate,
+        dependentsCount: row.dependents.length,
+        totalBenefitsCost: costCalculator.calculateTotalEmployeeCost({
+          cost: cost?.employeeCost ?? 0,
+          dependentCost: cost?.dependentCost ?? 0,
+          dependents: row.dependents,
+          discountPercentage: row.discountPercentage,
+          paychecksPerYear: row.paychecksPerYear,
+        }).totalCost,
+      };
+    });
   }
 
-  async save(_employee: Employee): Promise<void> {
-    // TODO: Implement with Drizzle ORM
-    // await this.db.insert(employees).values({
-    //   id: employee.id,
-    //   firstName: employee.firstName,
-    //   lastName: employee.lastName,
-    //   email: employee.email,
-    //   paychecksPerYear: employee.paychecksPerYear,
-    //   payRate: employee.payRate
-    // });
-    throw new Error('Not implemented yet');
+  async save(employee: Employee): Promise<void> {
+    await this.db.insert(employees).values({
+      id: employee.id,
+      firstName: employee.firstName,
+      lastName: employee.lastName,
+      email: employee.email,
+      paychecksPerYear: employee.paychecksPerYear,
+      payRate: employee.payRate,
+      discountPercentage: employee.discountPercentage,
+      createdDate: employee.createdDate.toISOString(),
+    });
   }
 
   async delete(id: string): Promise<void> {
-    const { employees } = await import('../../db/schema');
-    const { eq } = await import('drizzle-orm');
-
     await this.db.delete(employees).where(eq(employees.id, id));
-  }
-
-  async findByEmail(_email: string): Promise<Employee | null> {
-    // TODO: Implement with Drizzle ORM
-    // const row = await this.db.query.employees.findFirst({
-    //   where: eq(employees.email, email),
-    //   with: { dependents: true }
-    // });
-    // return row ? this.mapRowToEmployee(row) : null;
-    throw new Error('Not implemented yet');
-  }
-
-  async addDependent(
-    _employeeId: string,
-    _dependent: Dependent,
-  ): Promise<void> {
-    // TODO: Implement with Drizzle ORM
-    // await this.db.insert(dependents).values({
-    //   id: dependent.id,
-    //   firstName: dependent.firstName,
-    //   lastName: dependent.lastName,
-    //   relationship: dependent.relationship,
-    //   employeeId: dependent.employeeId
-    // });
-    throw new Error('Not implemented yet');
-  }
-
-  async removeDependent(
-    _employeeId: string,
-    _dependentId: string,
-  ): Promise<void> {
-    // TODO: Implement with Drizzle ORM
-    // await this.db.delete(dependents).where(
-    //   and(eq(dependents.id, dependentId), eq(dependents.employeeId, employeeId))
-    // );
-    throw new Error('Not implemented yet');
   }
 
   async findDetailById(id: string): Promise<EmployeeDetail | null> {
@@ -249,6 +176,7 @@ export class EmployeeService {
               id: true,
               firstName: true,
               lastName: true,
+              discountPercentage: true,
               createdDate: true,
             },
           },
@@ -265,56 +193,47 @@ export class EmployeeService {
             with: {
               benefitCost: {
                 columns: {
-                  amount: true,
+                  employeeCost: true,
+                  dependentCost: true,
                   currency: true,
-                  type: true,
                 },
               },
-            },
-            columns: {
-              discountPercentage: true,
             },
           },
         },
       });
+      const cost = row?.benefitCostsAccepted.at(0)?.benefitCost;
 
-      if (!row) return null;
-
-      // Calculate benefits costs using constants
-      const EMPLOYEE_YEARLY_COST = 1000;
-      const DEPENDENT_YEARLY_COST = 500;
-      const PAYCHECKS_PER_YEAR = 26;
-
-      // Calculate employee cost with discount
-      let employeeCost = EMPLOYEE_YEARLY_COST;
-      const employeeDiscount = this.discountService.calculateDiscountPercentage(
-        row.firstName,
-      );
-      if (employeeDiscount > 0) {
-        employeeCost = employeeCost * (1 - employeeDiscount / 100);
+      if (!row || !cost) {
+        return null;
       }
 
-      // Calculate dependents cost with discounts
-      let dependentsCost = 0;
-      row.dependents.forEach((dep: { firstName: string }) => {
-        let depCost = DEPENDENT_YEARLY_COST;
-        const depDiscount = this.discountService.calculateDiscountPercentage(
-          dep.firstName,
-        );
-        if (depDiscount > 0) {
-          depCost = depCost * (1 - depDiscount / 100);
-        }
-        dependentsCost += depCost;
+      const { employeeCost, dependentCost } = cost;
+
+      // const employeeCost = costCalculator.calculateEmployeeCost({
+      //   cost: row.benefitCostsAccepted.at(0)?.benefitCost.employeeCost,
+      //   discountPercentage: row.discountPercentage,
+      // });
+
+      // const dependentsCosts = costCalculator.calculateDependentCost({
+      //   dependentCost:
+      //     row.benefitCostsAccepted.at(0)?.benefitCost.dependentCost,
+      //   dependents: row.dependents,
+      // });
+
+      const totalCosts = costCalculator.calculateTotalEmployeeCost({
+        cost: employeeCost,
+        dependentCost,
+        dependents: row.dependents,
+        discountPercentage: row.discountPercentage,
+        paychecksPerYear: row.paychecksPerYear,
       });
 
-      const yearlyCost = employeeCost + dependentsCost;
-      const costPerPaycheck = yearlyCost / PAYCHECKS_PER_YEAR;
-
-      // Calculate discount applied
-      const discountApplied =
-        employeeDiscount > 0
-          ? (EMPLOYEE_YEARLY_COST * employeeDiscount) / 100
-          : 0;
+      // // Calculate discount applied
+      // const discountApplied =
+      //   employeeDiscount > 0
+      //     ? (EMPLOYEE_YEARLY_COST * employeeDiscount) / 100
+      //     : 0;
 
       return {
         id: row.id,
@@ -323,6 +242,7 @@ export class EmployeeService {
         email: row.email,
         paychecksPerYear: row.paychecksPerYear,
         payRate: row.payRate,
+        discountPercentage: row.discountPercentage,
         createdDate:
           typeof row.createdDate === 'string'
             ? row.createdDate
@@ -333,6 +253,7 @@ export class EmployeeService {
             firstName: string;
             lastName: string;
             createdDate: Date | string;
+            discountPercentage: number;
           }) => ({
             id: dep.id,
             firstName: dep.firstName,
@@ -341,14 +262,20 @@ export class EmployeeService {
               typeof dep.createdDate === 'string'
                 ? dep.createdDate
                 : (dep.createdDate as Date).toISOString(),
+            discountPercentage: dep.discountPercentage,
           }),
         ),
         benefitsCost: {
           employeeCost,
-          dependentCosts: dependentsCost,
-          yearlyCost,
-          costPerPaycheck,
-          discountApplied,
+          dependentCosts: dependentCost,
+          yearlyCost: totalCosts.totalCost,
+          costPerPaycheck: totalCosts.costPerPaycheck,
+          discountApplied:
+            row.discountPercentage ||
+            row.dependents.reduce(
+              (acc, dep) => acc + dep.discountPercentage,
+              0,
+            ),
         },
       };
     } catch (error) {
@@ -357,12 +284,168 @@ export class EmployeeService {
     }
   }
 
-  private mapRowToEmployee(_row: unknown): Employee {
-    // TODO: Implement mapping from database row to Employee entity
-    throw new Error('Not implemented yet');
+  async saveDependents(dependents: Dependent[]): Promise<void> {
+    if (dependents.length === 0) return;
+
+    const dependentValues = dependents.map((dependent) => ({
+      id: dependent.id,
+      firstName: dependent.firstName,
+      lastName: dependent.lastName,
+      employeeId: dependent.employeeId,
+      discountPercentage: dependent.discountPercentage,
+      createdDate: dependent.createdDate.toISOString(),
+    }));
+
+    await this.db.insert(dependentsTable).values(dependentValues);
   }
 
-  private generateId(): string {
-    return Math.random().toString(36).substr(2, 9);
+  private async saveBenefitCostAccepted(
+    benefitCostAccepted: BenefitCostAccepted,
+  ): Promise<void> {
+    await this.db.insert(benefitCostsAccepted).values({
+      id: benefitCostAccepted.id,
+      employeeId: benefitCostAccepted.employeeId,
+      benefitCostId: benefitCostAccepted.benefitCostId,
+      validFrom: benefitCostAccepted.validFrom.toISOString(),
+      validTo: benefitCostAccepted.validTo?.toISOString() || null,
+      acceptedAt: benefitCostAccepted.acceptedAt.toISOString(),
+      createdDate: benefitCostAccepted.createdDate.toISOString(),
+    });
+  }
+
+  async updateDependents(
+    employeeId: Employee['id'],
+    dependentsData: DependentDetail[],
+  ): Promise<void> {
+    const { nowDate: now } = dateTimeService.getNow();
+    const currentCosts = await this.benefitCostService.getCurrentBenefitCosts(
+      now,
+    );
+
+    // Get existing dependents
+    const existingDependents = await this.db.query.dependents.findMany({
+      where: eq(dependentsTable.employeeId, employeeId),
+      columns: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        discountPercentage: true,
+        createdDate: true,
+      },
+    });
+
+    const existingIds = new Set(existingDependents.map((dep) => dep.id));
+    const newIds = new Set(
+      dependentsData
+        .map((dep) => dep.id)
+        .filter((id) => !id.startsWith('temp-')),
+    );
+
+    // Find dependents to delete (exist in DB but not in new data)
+    const toDelete = existingDependents.filter((dep) => !newIds.has(dep.id));
+
+    // Find dependents to update (exist in both DB and new data)
+    const toUpdate = dependentsData.filter(
+      (dep) => !dep.id.startsWith('temp-') && existingIds.has(dep.id),
+    );
+
+    // Find dependents to create (new IDs or temp IDs)
+    const toCreate = dependentsData.filter(
+      (dep) => dep.id.startsWith('temp-') || !existingIds.has(dep.id),
+    );
+
+    // Delete removed dependents
+    if (toDelete.length > 0) {
+      const deleteIds = toDelete.map((dep) => dep.id);
+      await this.db
+        .delete(dependentsTable)
+        .where(inArray(dependentsTable.id, deleteIds));
+    }
+
+    // Update existing dependents
+    for (const dependentData of toUpdate) {
+      const dependentDiscountPercentage =
+        await this.discountService.calculateDiscountPercentage(dependentData);
+
+      await this.db
+        .update(dependentsTable)
+        .set({
+          firstName: dependentData.firstName,
+          lastName: dependentData.lastName,
+          discountPercentage: dependentDiscountPercentage,
+        })
+        .where(eq(dependentsTable.id, dependentData.id));
+    }
+
+    // Create new dependents
+    if (toCreate.length > 0) {
+      const newDependents: Dependent[] = [];
+
+      for (const dependentData of toCreate) {
+        const dependentDiscountPercentage =
+          await this.discountService.calculateDiscountPercentage(dependentData);
+
+        const dependent = new Dependent(
+          dependentData.id.startsWith('temp-')
+            ? generateId()
+            : dependentData.id,
+          dependentData.firstName,
+          dependentData.lastName,
+          currentCosts,
+          employeeId,
+          dependentDiscountPercentage,
+          new Date(dependentData.createdAt),
+        );
+
+        newDependents.push(dependent);
+      }
+
+      await this.saveDependents(newDependents);
+    }
+  }
+
+  async updateEmployee(
+    id: Employee['id'],
+    updates: {
+      firstName?: string;
+      lastName?: string;
+      email?: string;
+      payRate?: number;
+      paychecksPerYear?: number;
+    },
+  ): Promise<Employee | null> {
+    const existing = await this.findDetailById(id);
+    if (!existing) return null;
+
+    // Get the current benefit costs to create a proper Employee object
+    const { nowDate: now } = dateTimeService.getNow();
+    const currentCosts = await this.benefitCostService.getCurrentBenefitCosts(
+      now,
+    );
+
+    const updated = new Employee(
+      id,
+      updates.firstName || existing.firstName,
+      updates.lastName || existing.lastName,
+      updates.email || existing.email,
+      currentCosts,
+      updates.paychecksPerYear || existing.paychecksPerYear,
+      updates.payRate || existing.payRate,
+      existing.discountPercentage,
+      new Date(existing.createdDate),
+    );
+
+    await this.db
+      .update(employees)
+      .set({
+        firstName: updated.firstName,
+        lastName: updated.lastName,
+        email: updated.email,
+        paychecksPerYear: updated.paychecksPerYear,
+        payRate: updated.payRate,
+      })
+      .where(eq(employees.id, id));
+
+    return updated;
   }
 }

@@ -1,5 +1,6 @@
-export { BenefitCost, PersonType } from './BenefitCost';
+export * from './base';
+export { BenefitCost } from './BenefitCost';
 export { BenefitCostAccepted } from './BenefitCostAccepted';
-export { Dependent, Relationship } from './Dependent';
-export { Discount, DiscountType } from './Discount';
+export { Dependent } from './Dependent';
+export { Discount } from './Discount';
 export { Employee } from './Employee';

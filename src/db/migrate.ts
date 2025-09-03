@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { db } from './db';
 
-export async function runMigrations() {
+export async function createTablesMigration() {
   try {
     // Create employees table
     await db.run(sql`
@@ -12,6 +12,7 @@ export async function runMigrations() {
         email TEXT NOT NULL UNIQUE,
         pay_rate REAL NOT NULL DEFAULT 2000,
         paychecks_per_year INTEGER NOT NULL DEFAULT 26,
+        discount_percentage REAL NOT NULL DEFAULT 0,
         created_date TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
       )
     `);
@@ -22,8 +23,8 @@ export async function runMigrations() {
         id TEXT PRIMARY KEY,
         first_name TEXT NOT NULL,
         last_name TEXT NOT NULL,
-        relationship TEXT NOT NULL CHECK (relationship IN ('spouse', 'child', 'other')),
         employee_id TEXT NOT NULL,
+        discount_percentage REAL NOT NULL DEFAULT 0,
         created_date TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
       )
@@ -33,9 +34,11 @@ export async function runMigrations() {
     await db.run(sql`
       CREATE TABLE IF NOT EXISTS benefit_costs (
         id TEXT PRIMARY KEY,
-        amount REAL NOT NULL,
+        employee_cost REAL NOT NULL,
+        dependent_cost REAL NOT NULL,
         currency TEXT NOT NULL DEFAULT 'USD',
-        type TEXT NOT NULL CHECK (type IN ('employee', 'dependent')),
+        valid_from TEXT NOT NULL,
+        valid_to TEXT,
         created_date TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
       )
     `);
@@ -46,10 +49,8 @@ export async function runMigrations() {
         id TEXT PRIMARY KEY,
         code TEXT NOT NULL UNIQUE,
         description TEXT NOT NULL,
-        percentage REAL NOT NULL CHECK (percentage >= 0 AND percentage <= 100),
-        valid_from TEXT NOT NULL,
-        valid_to TEXT,
-        active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+        percentage REAL NOT NULL,
+        active INTEGER NOT NULL DEFAULT 1,
         created_date TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
       )
     `);
@@ -62,7 +63,6 @@ export async function runMigrations() {
         benefit_cost_id TEXT NOT NULL,
         valid_from TEXT NOT NULL,
         valid_to TEXT,
-        discount_percentage REAL NOT NULL DEFAULT 0 CHECK (discount_percentage >= 0 AND discount_percentage <= 100),
         accepted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
         created_date TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE,
@@ -78,19 +78,19 @@ export async function runMigrations() {
       sql`CREATE INDEX IF NOT EXISTS idx_dependents_employee_id ON dependents(employee_id)`,
     );
     await db.run(
-      sql`CREATE INDEX IF NOT EXISTS idx_benefit_costs_type ON benefit_costs(type)`,
+      sql`CREATE INDEX IF NOT EXISTS idx_discounts_code ON discounts(code)`,
     );
     await db.run(
       sql`CREATE INDEX IF NOT EXISTS idx_discounts_active ON discounts(active)`,
-    );
-    await db.run(
-      sql`CREATE INDEX IF NOT EXISTS idx_discounts_valid_from ON discounts(valid_from)`,
     );
     await db.run(
       sql`CREATE INDEX IF NOT EXISTS idx_benefit_costs_accepted_employee_id ON benefit_costs_accepted(employee_id)`,
     );
     await db.run(
       sql`CREATE INDEX IF NOT EXISTS idx_benefit_costs_accepted_benefit_cost_id ON benefit_costs_accepted(benefit_cost_id)`,
+    );
+    await db.run(
+      sql`CREATE INDEX IF NOT EXISTS idx_benefit_costs_accepted_valid_from ON benefit_costs_accepted(valid_from)`,
     );
 
     console.log('✅ Migrations completed successfully');

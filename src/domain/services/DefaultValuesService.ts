@@ -1,3 +1,5 @@
+import { CONSTANTS } from '../../constants';
+
 export interface EmploymentDefaults {
   paychecksPerYear: number;
   payRate: number;
@@ -6,8 +8,8 @@ export interface EmploymentDefaults {
 export class DefaultValuesService {
   async getEmploymentDefaults(): Promise<EmploymentDefaults> {
     return {
-      paychecksPerYear: 26, // Bi-weekly
-      payRate: 2000, // $2000 per paycheck
+      paychecksPerYear: CONSTANTS.addEmployeeWizard.paychecksPerYear,
+      payRate: CONSTANTS.addEmployeeWizard.payRate,
     };
   }
 }

@@ -1,10 +1,10 @@
 export class Discount {
   constructor(
     public readonly id: string,
-    public readonly code: string, // např. "NAME_STARTS_WITH_A", "LOYALTY_10"
-    public readonly description: string, // např. "10% sleva pro jména začínající na A"
-    public readonly percentage: number, // hodnota slevy v procentech (0-100)
-    public readonly active: boolean = true, // lze vypnout/vypnout
+    public readonly code: string,
+    public readonly description: string,
+    public readonly percentage: number,
+    public readonly active: boolean = true,
     public readonly createdDate: Date = new Date(),
   ) {
     this.validateDiscount();

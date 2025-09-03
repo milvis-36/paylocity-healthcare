@@ -19,6 +19,15 @@ export type SetupWizardDefaults = {
   };
 };
 
+export type AddEmployeeWizardDefaults = {
+  paychecksPerYear: number;
+  payRate: number;
+};
+
 export type Configuration = {
   setupWizard: SetupWizardDefaults;
+  addEmployeeWizard: AddEmployeeWizardDefaults;
+  discountCodes: {
+    nameStartsWithA: string;
+  };
 };

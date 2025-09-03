@@ -24,10 +24,6 @@ export default function RootLayout({
 }: Readonly<{
   children: ReactNode;
 }>) {
-  console.log(
-    '===============================================================',
-  );
-
   return (
     <html lang="en" suppressHydrationWarning={true}>
       <head>

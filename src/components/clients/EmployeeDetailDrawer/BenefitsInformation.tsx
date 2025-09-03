@@ -1,6 +1,6 @@
 'use client';
 
-import { EmployeeDetail } from '@/domain/viewmodels';
+import { DependentDetail, EmployeeDetail } from '@/domain/viewmodels';
 import { formatCurrency } from '@/utils';
 import {
   ExpandMore as ExpandMoreIcon,
@@ -19,6 +19,7 @@ import {
   ListItem,
   ListItemIcon,
   ListItemText,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -28,24 +29,45 @@ import {
   Typography,
 } from '@mui/material';
 import { FC } from 'react';
+import { CostCalculator } from '../../../domain/services/CostCalculator';
+import { CostDiff } from './CostDiff';
 
 interface BenefitsInformationProps {
   employee: EmployeeDetail;
-  isEditingDependents?: boolean;
-  liveBenefits?: any;
-  originalBenefits?: any;
+  liveDependents: DependentDetail[] | undefined;
   benefitsAccordionExpanded: boolean;
   onBenefitsAccordionChange: (expanded: boolean) => void;
 }
 
+const costCalculator = new CostCalculator();
+
 export const BenefitsInformation: FC<BenefitsInformationProps> = ({
   employee,
-  isEditingDependents = false,
-  liveBenefits,
-  originalBenefits,
+  liveDependents = [],
   benefitsAccordionExpanded,
   onBenefitsAccordionChange,
 }) => {
+  const originalCost = costCalculator.calculateTotalEmployeeCost({
+    cost: employee.benefitsCost.employeeCost,
+    dependentCost: employee.benefitsCost.dependentCosts,
+    dependents: employee.dependents,
+    discountPercentage: employee.discountPercentage,
+    paychecksPerYear: employee.paychecksPerYear,
+  });
+
+  const liveCost = costCalculator.calculateTotalEmployeeCost({
+    cost: employee.benefitsCost.employeeCost,
+    dependentCost: employee.benefitsCost.dependentCosts,
+    dependents: liveDependents,
+    discountPercentage: employee.discountPercentage,
+    paychecksPerYear: employee.paychecksPerYear,
+  });
+
+  const diff = {
+    dependentCost: liveCost.dependentCost - originalCost.dependentCost,
+    totalCost: liveCost.totalCost - originalCost.totalCost,
+  };
+
   return (
     <Accordion
       expanded={benefitsAccordionExpanded}
@@ -69,152 +91,39 @@ export const BenefitsInformation: FC<BenefitsInformationProps> = ({
         {/* Summary Cards - always visible in header */}
         <Grid container spacing={2} sx={{ width: '100%' }}>
           <Grid size={4}>
-            <Box sx={{ textAlign: 'center', p: 1 }}>
+            <Stack
+              sx={{
+                textAlign: 'center',
+                p: 1,
+                height: '100%',
+                justifyContent: 'space-between',
+              }}
+            >
               <Typography variant="h6" color="success.main" gutterBottom>
-                {formatCurrency(employee.benefitsCost.employeeCost)}
+                {formatCurrency(liveCost.employeeCost)}
               </Typography>
               <Typography variant="caption" color="text.secondary">
                 Employee Cost
               </Typography>
-            </Box>
+            </Stack>
           </Grid>
           <Grid size={4}>
-            <Box sx={{ textAlign: 'center', p: 1 }}>
-              {isEditingDependents && liveBenefits ? (
-                <>
-                  <Typography
-                    variant="h5"
-                    color="info.main"
-                    gutterBottom
-                    sx={{ fontWeight: 'bold' }}
-                  >
-                    {formatCurrency(
-                      liveBenefits.dependents.reduce(
-                        (sum: number, dep: any) => sum + dep.finalCost,
-                        0,
-                      ),
-                    )}
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    sx={{ display: 'block', mb: 0.5 }}
-                  >
-                    New Dependent Costs
-                  </Typography>
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    sx={{
-                      textDecoration: 'line-through',
-                      opacity: 0.7,
-                    }}
-                  >
-                    {formatCurrency(originalBenefits?.dependentCosts || 0)}
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    color={
-                      liveBenefits.dependents.reduce(
-                        (sum: number, dep: any) => sum + dep.finalCost,
-                        0,
-                      ) >= (originalBenefits?.dependentCosts || 0)
-                        ? 'error.main'
-                        : 'success.main'
-                    }
-                    sx={{ display: 'block', mt: 0.5 }}
-                  >
-                    {liveBenefits.dependents.reduce(
-                      (sum: number, dep: any) => sum + dep.finalCost,
-                      0,
-                    ) >= (originalBenefits?.dependentCosts || 0)
-                      ? '+'
-                      : ''}
-                    {formatCurrency(
-                      liveBenefits.dependents.reduce(
-                        (sum: number, dep: any) => sum + dep.finalCost,
-                        0,
-                      ) - (originalBenefits?.dependentCosts || 0),
-                    )}
-                  </Typography>
-                </>
-              ) : (
-                <>
-                  <Typography variant="h6" color="info.main" gutterBottom>
-                    {formatCurrency(employee.benefitsCost.dependentCosts)}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    Dependent Costs
-                  </Typography>
-                </>
-              )}
-            </Box>
+            <CostDiff
+              diff={diff.dependentCost}
+              value={liveCost.dependentCost}
+              label="Dependent Costs"
+            />
           </Grid>
           <Grid size={4}>
-            <Box sx={{ textAlign: 'center', p: 1 }}>
-              {isEditingDependents && liveBenefits ? (
-                <>
-                  <Typography
-                    variant="h5"
-                    color="primary.main"
-                    gutterBottom
-                    sx={{ fontWeight: 'bold' }}
-                  >
-                    {formatCurrency(liveBenefits.total.yearlyCost)}
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    sx={{ display: 'block', mb: 0.5 }}
-                  >
-                    New Total Annual
-                  </Typography>
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    sx={{
-                      textDecoration: 'line-through',
-                      opacity: 0.7,
-                    }}
-                  >
-                    {formatCurrency(originalBenefits?.yearlyCost || 0)}
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    color={
-                      liveBenefits.total.yearlyCost >=
-                      (originalBenefits?.yearlyCost || 0)
-                        ? 'error.main'
-                        : 'success.main'
-                    }
-                    sx={{ display: 'block', mt: 0.5 }}
-                  >
-                    {liveBenefits.total.yearlyCost >=
-                    (originalBenefits?.yearlyCost || 0)
-                      ? '+'
-                      : ''}
-                    {formatCurrency(
-                      liveBenefits.total.yearlyCost -
-                        (originalBenefits?.yearlyCost || 0),
-                    )}
-                  </Typography>
-                </>
-              ) : (
-                <>
-                  <Typography variant="h6" color="success.main" gutterBottom>
-                    {formatCurrency(employee.benefitsCost.yearlyCost)}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    Total Annual
-                  </Typography>
-                </>
-              )}
-            </Box>
+            <CostDiff
+              diff={diff.totalCost}
+              value={liveCost.totalCost}
+              label="Total Annual"
+            />
           </Grid>
         </Grid>
       </AccordionSummary>
       <AccordionDetails>
-        {/* Individual Breakdown Table */}
         <Box sx={{ mb: 2 }}>
           <Typography variant="subtitle1" fontWeight="medium" gutterBottom>
             Individual Breakdown
@@ -257,18 +166,23 @@ export const BenefitsInformation: FC<BenefitsInformationProps> = ({
                     </Box>
                   </TableCell>
                   <TableCell align="center" sx={{ fontWeight: 'medium' }}>
-                    {formatCurrency(employee.benefitsCost.employeeCost)}
+                    <Stack>
+                      {formatCurrency(liveCost.employeeCost)}
+                      <Typography variant="caption" color="text.secondary">
+                        {employee.discountPercentage > 0 &&
+                          ` -${employee.discountPercentage}%`}
+                      </Typography>
+                    </Stack>
                   </TableCell>
                   <TableCell align="center" sx={{ fontWeight: 'medium' }}>
                     {formatCurrency(
-                      employee.benefitsCost.employeeCost /
-                        employee.paychecksPerYear,
+                      liveCost.employeeCost / employee.paychecksPerYear,
                     )}
                   </TableCell>
                 </TableRow>
 
                 {/* Individual Dependents Rows */}
-                {employee.dependents.map((dependent, index) => (
+                {liveDependents.map((dependent, index) => (
                   <TableRow
                     key={dependent.id}
                     sx={{
@@ -294,16 +208,26 @@ export const BenefitsInformation: FC<BenefitsInformationProps> = ({
                             {dependent.firstName} {dependent.lastName}
                           </Typography>
                           <Typography variant="caption" color="text.secondary">
-                            {dependent.relationship} • Dependent
+                            Dependent
                           </Typography>
                         </Box>
                       </Box>
                     </TableCell>
                     <TableCell align="center" sx={{ fontWeight: 'medium' }}>
-                      {formatCurrency(
-                        employee.benefitsCost.dependentCosts /
-                          Math.max(employee.dependents.length, 1),
-                      )}
+                      <Stack>
+                        {formatCurrency(
+                          costCalculator.calculateDependentCosts({
+                            dependentCost: employee.benefitsCost.dependentCosts,
+                            dependents: [dependent],
+                          }).totalDependentCosts,
+                        )}
+                        {dependent.discountPercentage > 0 && (
+                          <Typography variant="caption" color="text.secondary">
+                            {dependent.discountPercentage > 0 &&
+                              ` -${dependent.discountPercentage}%`}
+                          </Typography>
+                        )}
+                      </Stack>
                     </TableCell>
                     <TableCell align="center" sx={{ fontWeight: 'medium' }}>
                       {formatCurrency(
@@ -315,7 +239,6 @@ export const BenefitsInformation: FC<BenefitsInformationProps> = ({
                   </TableRow>
                 ))}
 
-                {/* Total Row */}
                 <TableRow sx={{ bgcolor: 'primary.100' }}>
                   <TableCell
                     sx={{
@@ -344,7 +267,7 @@ export const BenefitsInformation: FC<BenefitsInformationProps> = ({
                       borderColor: 'primary.main',
                     }}
                   >
-                    {formatCurrency(employee.benefitsCost.yearlyCost)}
+                    {formatCurrency(liveCost.totalCost)}
                   </TableCell>
                   <TableCell
                     align="center"
@@ -355,7 +278,7 @@ export const BenefitsInformation: FC<BenefitsInformationProps> = ({
                       borderColor: 'primary.main',
                     }}
                   >
-                    {formatCurrency(employee.benefitsCost.costPerPaycheck)}
+                    {formatCurrency(liveCost.costPerPaycheck)}
                   </TableCell>
                 </TableRow>
               </TableBody>

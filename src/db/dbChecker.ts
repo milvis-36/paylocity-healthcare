@@ -1,7 +1,7 @@
 import fs from 'fs';
 import { db, DB_PATH } from './db';
 import { dbStatus } from './dbStatus';
-import { runMigrations } from './migrate';
+import { createTablesMigration } from './migrate';
 import { DatabaseStatus } from './types';
 
 class DbChecker {
@@ -17,7 +17,7 @@ class DbChecker {
 
       return !result ? 'no-data' : 'ready';
     } catch {
-      runMigrations();
+      createTablesMigration();
 
       return 'needs-migrate';
     }
@@ -25,7 +25,7 @@ class DbChecker {
   checkOrCreateSync = () => {
     const status = dbStatus.getStatus();
     if (status !== 'ready') {
-      runMigrations();
+      createTablesMigration();
       return false;
     }
 

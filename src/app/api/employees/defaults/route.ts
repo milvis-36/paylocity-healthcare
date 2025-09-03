@@ -1,9 +1,10 @@
 import { DefaultValuesService } from '@/domain/services';
 import { NextResponse } from 'next/server';
 
+const defaultValuesService = new DefaultValuesService();
+
 export async function GET() {
   try {
-    const defaultValuesService = new DefaultValuesService();
     const defaults = await defaultValuesService.getEmploymentDefaults();
 
     return NextResponse.json(defaults);

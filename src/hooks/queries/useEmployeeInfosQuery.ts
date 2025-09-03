@@ -11,7 +11,7 @@ interface EmployeeInfosResponse {
 
 export const useEmployeeInfosQuery = () => {
   return useQuery({
-    queryKey: employeeKeys.list(),
+    queryKey: employeeKeys.lists(),
     queryFn: async (): Promise<EmployeeInfo[]> => {
       const response = await api.get<EmployeeInfosResponse>('/api/list');
 

@@ -5,7 +5,7 @@ const benefitCostService = new BenefitCostService();
 
 export async function GET(request: NextRequest) {
   try {
-    const result = await benefitCostService.getDefaults();
+    const result = await benefitCostService.getCurrentBenefitCosts();
     return NextResponse.json(result);
   } catch (error) {
     console.error('Error fetching default benefit costs:', error);
