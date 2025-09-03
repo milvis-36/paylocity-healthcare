@@ -1,6 +1,18 @@
 # Paylocity Healthcare Benefits Calculator
 
-Next.js application for managing employees, dependents, and calculating healthcare benefits with Docker support.
+**Last Updated**: 2024-12-19
+
+Next.js application for managing employees, dependents, and calculating healthcare benefits with Docker support. Built with clean architecture principles, domain-driven design, and comprehensive testing.
+
+## 🎯 Features
+
+- **Employee Management**: CRUD operations for employees and dependents
+- **Benefits Calculator**: Real-time cost calculations with discount support
+- **Discount System**: Automatic 10% discount for names starting with "A"
+- **Responsive Design**: Material-UI based modern interface
+- **Data Persistence**: SQLite database with Drizzle ORM
+- **Testing**: Comprehensive unit and integration tests
+- **Docker Support**: Production-ready containerization
 
 ## 🚀 Quick Start
 
@@ -63,6 +75,49 @@ docker stop paylocity-container
 docker rm paylocity-container
 ```
 
+## 🛠️ Technology Stack
+
+### Frontend
+- **Framework**: Next.js 15.5.2 with App Router
+- **UI Library**: Material-UI (MUI) 7.3.1
+- **State Management**: TanStack Query (React Query) 5.85.6
+- **Forms**: React Hook Form 7.62.0 with Zod validation
+- **Styling**: MUI styling system
+- **Language**: TypeScript 5
+
+### Backend
+- **Runtime**: Node.js with Next.js API Routes
+- **Database**: SQLite with Drizzle ORM 0.44.5
+- **Database Client**: LibSQL 0.15.14
+- **Validation**: Zod 4.1.5
+- **HTTP Client**: Axios 1.11.0
+
+### Development & Testing
+- **Testing**: Jest 30.1.3 with Testing Library
+- **Linting**: ESLint 9
+- **Database Migrations**: Drizzle Kit 0.31.4
+- **Containerization**: Docker with Docker Compose
+
+## 🧪 Testing
+
+### Test Commands
+```bash
+# Run all tests
+npm test
+
+# Run tests in watch mode
+npm run test:watch
+
+# Run tests with coverage
+npm run test:coverage
+```
+
+### Test Structure
+- **Unit Tests**: Domain services and business logic
+- **Component Tests**: React components with Testing Library
+- **Integration Tests**: API endpoints and database operations
+- **Test Coverage**: Comprehensive coverage reporting
+
 ## 🛠️ Development Commands
 
 ```bash
@@ -78,6 +133,11 @@ npm start
 # Linting
 npm run lint
 
+# Testing
+npm test                 # Run all tests
+npm run test:watch      # Run tests in watch mode
+npm run test:coverage   # Run tests with coverage
+
 # Database commands
 npm run db:generate    # Generate Drizzle migrations
 npm run db:migrate     # Run migrations
@@ -87,6 +147,34 @@ npm run db:seed        # Seed database with test data
 # Useful combinations
 npm run build && npm start    # Build + production server
 npm run db:generate && npm run db:migrate  # Generate + migrate
+```
+
+## 💼 Business Logic
+
+### Healthcare Benefits Calculation
+- **Employee Cost**: $1000/year per employee
+- **Dependent Cost**: $500/year per dependent
+- **Pay Period**: 26 paychecks per year
+- **Base Pay**: $2000 per paycheck
+
+### Discount System
+- **Name-based Discount**: 10% discount for names starting with "A"
+- **Applied To**: Both employees and dependents
+- **Calculation**: Applied to benefit costs before paycheck calculation
+
+### Cost Calculation Example
+```
+Employee: John Doe (no discount)
+- Annual benefit cost: $1000
+- Per paycheck: $1000 ÷ 26 = $38.46
+
+Employee: Alice Smith (10% discount)
+- Annual benefit cost: $1000 × 0.9 = $900
+- Per paycheck: $900 ÷ 26 = $34.62
+
+Dependent: Anna Johnson (10% discount)
+- Annual benefit cost: $500 × 0.9 = $450
+- Per paycheck: $450 ÷ 26 = $17.31
 ```
 
 ## 🔧 Environment Variables
@@ -107,16 +195,63 @@ PORT=3000
 ```
 paylocity-healthcare/
 ├── src/
-│   ├── app/                 # Next.js App Router
-│   ├── components/          # React components
-│   ├── db/                  # Database schema & migrations
-│   └── lib/                 # Utility functions
-├── data/                    # SQLite database
-├── docs/                    # Documentation
-├── Dockerfile               # Production Docker image
-├── docker-compose.yml       # Docker Compose setup
-└── .dockerignore            # Docker ignore patterns
+│   ├── app/                    # Next.js App Router
+│   │   ├── (main)/            # Main application routes
+│   │   ├── api/               # API routes
+│   │   └── setup/             # Setup wizard
+│   ├── components/            # React components
+│   │   ├── clients/           # Client-side components
+│   │   └── server/            # Server-side components
+│   ├── domain/                # Domain layer (DDD)
+│   │   ├── entities/          # Domain entities
+│   │   ├── services/          # Business logic services
+│   │   ├── schemas/           # Validation schemas
+│   │   └── viewmodels/        # Data transfer objects
+│   ├── db/                    # Database layer
+│   │   ├── schema.ts          # Database schema
+│   │   ├── migrate.ts         # Migration runner
+│   │   └── seed.ts            # Database seeding
+│   ├── hooks/                 # Custom React hooks
+│   │   ├── queries/           # TanStack Query hooks
+│   │   └── mutations/         # Mutation hooks
+│   ├── infrastructure/        # Infrastructure layer
+│   ├── middlewares/           # Custom middleware
+│   ├── providers/             # React context providers
+│   ├── types/                 # TypeScript type definitions
+│   └── utils/                 # Utility functions
+├── data/                      # SQLite database files
+├── docs/                      # Documentation
+│   ├── architecture.md        # Architecture documentation
+│   ├── domain.md              # Domain documentation
+│   └── prd.md                 # Product requirements
+├── Dockerfile                 # Production Docker image
+├── docker-compose.yml         # Docker Compose setup
+├── jest.config.ts             # Jest testing configuration
+├── drizzle.config.ts          # Drizzle ORM configuration
+└── tsconfig.json              # TypeScript configuration
 ```
+
+## 🏗️ Architecture Overview
+
+### Clean Architecture Principles
+The application follows clean architecture with clear separation of concerns:
+
+- **Domain Layer**: Core business logic and entities
+- **Application Layer**: Use cases and application services
+- **Infrastructure Layer**: Database, external APIs, and frameworks
+- **Presentation Layer**: UI components and user interactions
+
+### Domain-Driven Design (DDD)
+- **Entities**: Employee, Dependent, BenefitCost, Discount
+- **Services**: Business logic for cost calculations and validations
+- **Value Objects**: Money, PayPeriod, DiscountPercentage
+- **Aggregates**: Employee with Dependents
+
+### Key Architectural Patterns
+- **Repository Pattern**: Data access abstraction
+- **Service Layer**: Business logic encapsulation
+- **CQRS**: Command Query Responsibility Segregation
+- **Dependency Injection**: Loose coupling between layers
 
 ## 🐳 Docker Architecture
 
@@ -259,19 +394,96 @@ docker builder prune -af
 docker build --no-cache -t paylocity-app .
 ```
 
+## 📡 API Documentation
+
+### REST Endpoints
+
+#### Employees
+- `GET /api/employees` - List all employees
+- `POST /api/employees` - Create new employee
+- `GET /api/employees/[id]` - Get employee details
+- `PUT /api/employees/[id]` - Update employee
+- `DELETE /api/employees/[id]` - Delete employee
+
+#### Dependents
+- `GET /api/employees/[id]/dependents` - Get employee dependents
+- `POST /api/employees/[id]/dependents` - Add dependent
+- `PUT /api/employees/[id]/dependents` - Update dependents
+
+#### Benefit Costs
+- `GET /api/benefit-costs` - Get benefit cost configurations
+- `POST /api/benefit-costs` - Create benefit cost
+- `GET /api/benefit-costs/summaries` - Get cost summaries
+
+#### Discounts
+- `GET /api/discounts` - Get available discounts
+- `PUT /api/discounts/[id]` - Update discount
+
+### Response Format
+```json
+{
+  "success": true,
+  "data": { ... },
+  "error": null
+}
+```
+
 ## 📚 Learn More
 
 - [Next.js Documentation](https://nextjs.org/docs)
+- [Material-UI Documentation](https://mui.com/)
+- [TanStack Query Documentation](https://tanstack.com/query)
+- [Drizzle ORM Documentation](https://orm.drizzle.team/)
 - [Docker Best Practices](https://docs.docker.com/develop/dev-best-practices/)
-- [Next.js Docker Examples](https://github.com/vercel/next.js/tree/canary/examples/with-docker)
+- [Clean Architecture Principles](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html)
+
+## 🧪 Testing Strategy
+
+### Test Types
+- **Unit Tests**: Domain services, business logic, utilities
+- **Component Tests**: React components with user interactions
+- **Integration Tests**: API endpoints and database operations
+- **E2E Tests**: Complete user workflows
+
+### Test Coverage
+- **Target Coverage**: >80% code coverage
+- **Critical Paths**: 100% coverage for business logic
+- **UI Components**: Focus on user interactions and edge cases
+
+### Running Tests
+```bash
+# Run all tests
+npm test
+
+# Run tests in watch mode during development
+npm run test:watch
+
+# Generate coverage report
+npm run test:coverage
+
+# Run specific test file
+npm test -- CostCalculator.test.ts
+```
 
 ## 🤝 Contributing
 
+### Development Workflow
 1. Fork repository
-2. Create feature branch
-3. Commit changes
-4. Push to branch
-5. Create Pull Request
+2. Create feature branch: `git checkout -b feature/your-feature-name`
+3. Write tests for new functionality
+4. Implement feature following clean architecture principles
+5. Run tests: `npm test`
+6. Run linting: `npm run lint`
+7. Commit changes: `git commit -m "feat: add your feature"`
+8. Push to branch: `git push origin feature/your-feature-name`
+9. Create Pull Request
+
+### Code Standards
+- Follow TypeScript best practices
+- Write comprehensive tests
+- Use meaningful commit messages
+- Follow clean architecture principles
+- Document complex business logic
 
 ## 📄 License
 
