@@ -15,7 +15,7 @@ export class Discount {
     return this.active;
   }
 
-  isValidForDate(date: Date): boolean {
+  isValidForDate(): boolean {
     return this.active;
   }
 
@@ -56,11 +56,6 @@ export class Discount {
       false, // deaktivováno
       this.createdDate,
     );
-  }
-
-  extendValidity(newValidTo: Date): Discount {
-    // Discounts are always current, no need to extend validity
-    return this;
   }
 
   // Validation

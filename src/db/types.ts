@@ -1,4 +1,4 @@
-const databaseStatuses = [
+export const databaseStatuses = [
   'no-file',
   'no-data',
   'needs-seed',

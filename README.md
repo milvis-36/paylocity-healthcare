@@ -1,10 +1,12 @@
 # Paylocity Healthcare Benefits Calculator
 
-> TLDR: Use `docker-compose up` to start the application, or `npm run dev` for development if you have Node.js 22 installed.
+> TLDR: Use `docker-compose up --build` to start the application, or `npm run dev` for development if you have Node.js 22 installed.
 >
 > The application will take care of the database, you don't need to worry about it. There is a UI wizard for setting up the application.
 >
 > The application was created with AI assistance, but architecture and UX was designed by me.
+
+![Paylocity](./Paylocity.gif)
 
 # Interesting points
 
@@ -40,6 +42,7 @@
 ### UX Decisions
 - **Server-side rendering**: Improves initial load time and SEO, but adds server complexity.
 - **Setup wizard**: Guides users through initial configuration, but adds complexity to the codebase.
+- TODO: improve focus behavior of inputs
 
 ## Implementation Comments
 
@@ -52,6 +55,7 @@
 - **Graceful degradation**: Components use error boundaries to prevent crashes and provide fallback UI.
 - **User-friendly messages**: Error messages are designed to be actionable for end users.
 - **Development debugging**: Detailed error information is available in development mode.
+- **Global error handling**: Errorsa are handled globally in the QueryProvider.
 
 ### State Management Approach
 - **Server state separation**: TanStack Query handles server state, React hooks handle local UI state.

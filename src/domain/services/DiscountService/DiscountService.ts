@@ -1,8 +1,8 @@
+import { Database, discounts as discountsTable } from '@/db';
+import { Discount } from '@/domain/entities';
+import { DiscountUpdate } from '@/domain/viewmodels/DiscountUpdate';
+import { DiscountViewModel } from '@/domain/viewmodels/DiscountViewModel';
 import { eq } from 'drizzle-orm';
-import { Database, discounts as discountsTable } from '../../../db';
-import { Discount } from '../../entities';
-import { DiscountUpdate } from '../../viewmodels/DiscountUpdate';
-import { DiscountViewModel } from '../../viewmodels/DiscountViewModel';
 import { DiscountCalculator } from './DiscountCalculator';
 import { DiscountContext, DiscountStrategy } from './types';
 

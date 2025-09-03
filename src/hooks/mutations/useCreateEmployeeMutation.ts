@@ -4,18 +4,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { employeeKeys } from '../queryKeys';
 
 interface CreateEmployeeResponse {
-  success: boolean;
-  message: string;
-  data?: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-  };
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
 }
 
 interface CreateEmployeeError {
-  success: false;
   message: string;
   error?: string;
 }

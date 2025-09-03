@@ -1,8 +1,8 @@
 import { db } from '@/db/db';
+import { EmailValidationError } from '@/domain/errors/ValidationError';
 import { EmployeeCreateSchema } from '@/domain/schemas/employeeSchemas';
 import { EmployeeService } from '@/domain/services';
 import { NextRequest, NextResponse } from 'next/server';
-import { EmailValidationError } from '../../../domain/errors/ValidationError';
 
 export async function POST(request: NextRequest) {
   try {

@@ -1,10 +1,10 @@
-import { eq, inArray } from 'drizzle-orm';
 import {
   benefitCostsAccepted,
   Database,
   dependents as dependentsTable,
   employees,
-} from '../../db';
+} from '@/db';
+import { eq, inArray } from 'drizzle-orm';
 import { BenefitCostAccepted, Dependent, Employee } from '../entities';
 import { EmailValidationError } from '../errors/ValidationError';
 import {

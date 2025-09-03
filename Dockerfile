@@ -35,6 +35,12 @@ COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 # Copy package.json for standalone mode
 COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
 
+# Copy only necessary native dependencies for @libsql/client
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@libsql ./node_modules/@libsql
+
+# Copy database files from builder stage
+COPY --from=builder --chown=nextjs:nodejs /app/data ./data
+
 # Set environment variables
 ENV NODE_ENV=production
 ENV PORT=3000

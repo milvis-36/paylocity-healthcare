@@ -1,7 +1,7 @@
 'use server';
 
-import { CONSTANTS } from '../../constants';
-import { seedDatabase } from '../../db/seed';
+import { CONSTANTS } from '@/constants';
+import { seedDatabase } from '@/db/seed';
 
 type State = { ok?: boolean; errors?: Record<string, string> };
 
@@ -16,7 +16,7 @@ const {
 } = CONSTANTS;
 
 export async function setupDatabase(
-  prev: State,
+  _: State,
   formData: FormData,
 ): Promise<State> {
   console.log(formData);

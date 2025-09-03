@@ -1,5 +1,5 @@
+import { dbChecker } from '@/db';
 import { NextResponse } from 'next/server';
-import { dbChecker } from '../db';
 import { NextMiddleware } from '../types';
 
 export const dbMiddleware: NextMiddleware = (request) => {

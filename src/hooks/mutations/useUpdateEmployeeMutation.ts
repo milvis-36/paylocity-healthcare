@@ -12,14 +12,7 @@ interface UpdateEmployeeData {
   paychecksPerYear?: number;
 }
 
-interface UpdateEmployeeResponse {
-  success: boolean;
-  message: string;
-  data: Employee;
-}
-
 interface UpdateEmployeeError {
-  success: false;
   message: string;
   error?: string;
 }
@@ -28,13 +21,9 @@ export const useUpdateEmployeeMutation = (employeeId: string) => {
   const queryClient = useQueryClient();
   const { showSnackbar } = useSnackbar();
 
-  return useMutation<
-    UpdateEmployeeResponse,
-    UpdateEmployeeError,
-    UpdateEmployeeData
-  >({
+  return useMutation<Employee, UpdateEmployeeError, UpdateEmployeeData>({
     mutationFn: async (updates: UpdateEmployeeData) => {
-      const response = await api.put<UpdateEmployeeResponse>(
+      const response = await api.put<Employee>(
         `/api/employees/${employeeId}`,
         updates,
       );

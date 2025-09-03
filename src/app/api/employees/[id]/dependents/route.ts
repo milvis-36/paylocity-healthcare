@@ -11,7 +11,7 @@ export async function PUT(
 
     if (!id) {
       return NextResponse.json(
-        { success: false, message: 'Employee ID is required' },
+        { message: 'Employee ID is required' },
         { status: 400 },
       );
     }
@@ -21,7 +21,7 @@ export async function PUT(
 
     if (!Array.isArray(dependents)) {
       return NextResponse.json(
-        { success: false, message: 'Dependents must be an array' },
+        { message: 'Dependents must be an array' },
         { status: 400 },
       );
     }
@@ -32,7 +32,7 @@ export async function PUT(
     const existingEmployee = await employeeService.findDetailById(id);
     if (!existingEmployee) {
       return NextResponse.json(
-        { success: false, message: 'Employee not found' },
+        { message: 'Employee not found' },
         { status: 404 },
       );
     }
@@ -43,16 +43,11 @@ export async function PUT(
     // Return updated employee detail
     const updatedEmployee = await employeeService.findDetailById(id);
 
-    return NextResponse.json({
-      success: true,
-      data: updatedEmployee,
-      message: 'Dependents updated successfully',
-    });
+    return NextResponse.json(updatedEmployee);
   } catch (error) {
     console.error('Error updating dependents:', error);
     return NextResponse.json(
       {
-        success: false,
         message: 'Failed to update dependents',
         error: error instanceof Error ? error.message : 'Unknown error',
       },

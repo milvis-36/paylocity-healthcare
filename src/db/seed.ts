@@ -2,7 +2,6 @@ import { faker } from '@faker-js/faker';
 import { eq } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
 import { CONSTANTS } from '../constants';
-import { DiscountService } from '../domain/services/DiscountService/DiscountService';
 import { dbStatus } from './dbStatus';
 import { db } from './index';
 import {
@@ -18,8 +17,6 @@ import {
   type Employee,
 } from './schema';
 import { SetupData } from './types';
-
-//TODO: discount service
 
 // Generate random employee data
 function generateEmployee(setupData: SetupData): Employee {
@@ -39,19 +36,18 @@ function generateEmployee(setupData: SetupData): Employee {
 }
 
 // Generate random dependent data
-function generateDependent(
-  employeeId: string,
-  _setupData: SetupData,
-): Dependent {
+function generateDependent(employeeId: string): Dependent {
   const firstName = faker.person.firstName();
   const lastName = faker.person.lastName();
+
+  const discountPercentage = Math.random() < 0.1 ? 10 : 0;
 
   return {
     id: uuidv4(),
     firstName,
     lastName,
     employeeId,
-    discountPercentage: 0,
+    discountPercentage,
     createdDate: faker.date.past().toISOString(),
   };
 }
@@ -85,14 +81,7 @@ function generateDiscount(setupData: SetupData): Discount {
 function generateBenefitCostAccepted(
   employeeId: string,
   benefitCostId: string,
-  _setupData: SetupData,
 ): BenefitCostAccepted {
-  const firstName = faker.person.firstName();
-  const discountService = new DiscountService(db);
-  const discountPercentage = discountService.calculateDiscountPercentage({
-    firstName,
-  });
-
   return {
     id: uuidv4(),
     employeeId,
@@ -123,11 +112,11 @@ export async function seedDatabase(setupData: SetupData) {
     );
 
     // Insert default discount
-    if (
-      (await db.query.discounts.findFirst({
-        where: eq(discounts.code, CONSTANTS.discountCodes.nameStartsWithA),
-      })) === null
-    ) {
+    const defaultDiscount = await db.query.discounts.findFirst({
+      where: eq(discounts.code, CONSTANTS.discountCodes.nameStartsWithA),
+    });
+    console.log('🎯 Default discount:', defaultDiscount);
+    if (!defaultDiscount) {
       const defaultDiscount = generateDiscount(setupData);
       console.log('🎯 Inserting default discount...');
       await db.insert(discounts).values(defaultDiscount);
@@ -148,15 +137,8 @@ export async function seedDatabase(setupData: SetupData) {
       const employeeBenefitCostAccepted = generateBenefitCostAccepted(
         employee.id,
         benefitCost.id,
-        setupData,
       );
       await db.insert(benefitCostsAccepted).values(employeeBenefitCostAccepted);
-
-      if (employeeBenefitCostAccepted.discountPercentage > 0) {
-        console.log(
-          `🎯 Employee ${employee.firstName} gets ${employeeBenefitCostAccepted.discountPercentage}% discount`,
-        );
-      }
     }
 
     // Generate and insert dependents
@@ -169,7 +151,7 @@ export async function seedDatabase(setupData: SetupData) {
       );
 
       for (let i = 0; i < employeeDependentCount; i++) {
-        const dependent = generateDependent(employee.id, setupData);
+        const dependent = generateDependent(employee.id);
         await db.insert(dependents).values(dependent);
         totalDependents++;
         console.log(
@@ -180,17 +162,10 @@ export async function seedDatabase(setupData: SetupData) {
         const dependentBenefitCostAccepted = generateBenefitCostAccepted(
           employee.id,
           benefitCost.id,
-          setupData,
         );
         await db
           .insert(benefitCostsAccepted)
           .values(dependentBenefitCostAccepted);
-
-        if (dependentBenefitCostAccepted.discountPercentage > 0) {
-          console.log(
-            `🎯 Dependent ${dependent.firstName} gets ${dependentBenefitCostAccepted.discountPercentage}% discount`,
-          );
-        }
       }
     }
 

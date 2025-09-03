@@ -17,14 +17,7 @@ interface UpdateDependentsRequest {
   dependents: EditableDependent[];
 }
 
-interface UpdateDependentsResponse {
-  success: boolean;
-  data: EmployeeDetail;
-  message: string;
-}
-
 interface UpdateDependentsError {
-  success: false;
   message: string;
   error?: string;
 }
@@ -35,12 +28,12 @@ export const useUpdateDependentsCommitableMutation = (
   const queryClient = useQueryClient();
 
   const mutationResult = useMutation<
-    UpdateDependentsResponse,
+    EmployeeDetail,
     UpdateDependentsError,
     UpdateDependentsRequest
   >({
     mutationFn: async ({ employeeId, dependents }) => {
-      const response = await api.put<UpdateDependentsResponse>(
+      const response = await api.put<EmployeeDetail>(
         `/api/employees/${employeeId}/dependents`,
         { dependents },
       );

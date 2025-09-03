@@ -11,7 +11,7 @@ export async function PUT(
 
     if (!id) {
       return NextResponse.json(
-        { success: false, message: 'Employee ID is required' },
+        { message: 'Employee ID is required' },
         { status: 400 },
       );
     }
@@ -24,7 +24,7 @@ export async function PUT(
     const existingEmployee = await employeeService.findDetailById(id);
     if (!existingEmployee) {
       return NextResponse.json(
-        { success: false, message: 'Employee not found' },
+        { message: 'Employee not found' },
         { status: 404 },
       );
     }
@@ -39,16 +39,12 @@ export async function PUT(
 
     if (!updatedEmployee) {
       return NextResponse.json(
-        { success: false, message: 'Failed to update employee' },
+        { message: 'Failed to update employee' },
         { status: 500 },
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      data: updatedEmployee,
-      message: 'Employee updated successfully',
-    });
+    return NextResponse.json(updatedEmployee);
   } catch (error) {
     console.error('Error updating employee:', error);
     return NextResponse.json(
@@ -63,7 +59,7 @@ export async function PUT(
 }
 
 export async function DELETE(
-  request: NextRequest,
+  _: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
@@ -71,7 +67,7 @@ export async function DELETE(
 
     if (!id) {
       return NextResponse.json(
-        { success: false, message: 'Employee ID is required' },
+        { message: 'Employee ID is required' },
         { status: 400 },
       );
     }
@@ -82,7 +78,7 @@ export async function DELETE(
     const employeeDetail = await employeeService.findDetailById(id);
     if (!employeeDetail) {
       return NextResponse.json(
-        { success: false, message: 'Employee not found' },
+        { message: 'Employee not found' },
         { status: 404 },
       );
     }
@@ -90,15 +86,11 @@ export async function DELETE(
     // Delete the employee (cascade will handle dependents and benefit costs)
     await employeeService.delete(id);
 
-    return NextResponse.json({
-      success: true,
-      message: 'Employee deleted successfully',
-    });
+    return NextResponse.json({ message: 'Employee deleted successfully' });
   } catch (error) {
     console.error('Error deleting employee:', error);
     return NextResponse.json(
       {
-        success: false,
         message: 'Failed to delete employee',
         error: error instanceof Error ? error.message : 'Unknown error',
       },

@@ -11,7 +11,7 @@ export async function GET(
 
     if (!id) {
       return NextResponse.json(
-        { success: false, message: 'Employee ID is required' },
+        { message: 'Employee ID is required' },
         { status: 400 },
       );
     }
@@ -21,20 +21,16 @@ export async function GET(
 
     if (!employeeDetail) {
       return NextResponse.json(
-        { success: false, message: 'Employee not found' },
+        { message: 'Employee not found' },
         { status: 404 },
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      data: employeeDetail,
-    });
+    return NextResponse.json(employeeDetail);
   } catch (error) {
     console.error('Error fetching employee detail:', error);
     return NextResponse.json(
       {
-        success: false,
         message: 'Internal server error',
       },
       { status: 500 },

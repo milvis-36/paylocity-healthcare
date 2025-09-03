@@ -1,6 +1,6 @@
+import { BenefitCost } from '@/domain/entities';
 import { api } from '@/infrastructure/axios';
 import { useQuery } from '@tanstack/react-query';
-import { BenefitCost } from '../../domain/entities';
 import { benefitCostKeys } from '../queryKeys';
 
 export const useBenefitCostsQuery = () => {

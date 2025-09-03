@@ -21,10 +21,9 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { FC, useState } from 'react';
+import { FC, PropsWithChildren, useState } from 'react';
 
-interface TabPanelProps {
-  children?: React.ReactNode;
+interface TabPanelProps extends PropsWithChildren {
   index: number;
   value: number;
 }
@@ -49,7 +48,6 @@ const SettingsPage: FC = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
-  // Query hooks
   const {
     data: benefitCosts = [],
     isLoading: benefitCostsLoading,
@@ -67,7 +65,7 @@ const SettingsPage: FC = () => {
   const [activeTab, setActiveTab] = useState(0);
   const [showAddDialog, setShowAddDialog] = useState(false);
 
-  const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
+  const handleTabChange = (_: React.SyntheticEvent, newValue: number) => {
     setActiveTab(newValue);
   };
 

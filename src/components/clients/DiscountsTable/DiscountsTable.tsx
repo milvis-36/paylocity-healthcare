@@ -1,6 +1,6 @@
 'use client';
 
-import { Discount } from '@/domain/entities';
+import { DiscountViewModel } from '@/domain/viewmodels/DiscountViewModel';
 import {
   Edit as EditIcon,
   ToggleOff as ToggleOffIcon,
@@ -26,10 +26,10 @@ import {
 import { FC, useState } from 'react';
 
 interface DiscountsTableProps {
-  discounts: Discount[];
+  discounts: DiscountViewModel[];
   isLoading: boolean;
   error: Error | null;
-  onUpdate: (discount: Discount) => void;
+  onUpdate: (discount: DiscountViewModel) => void;
 }
 
 export const DiscountsTable: FC<DiscountsTableProps> = ({
@@ -43,12 +43,12 @@ export const DiscountsTable: FC<DiscountsTableProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState<string>('');
 
-  const handleEditStart = (discount: Discount) => {
+  const handleEditStart = (discount: DiscountViewModel) => {
     setEditingId(discount.id);
     setEditValue(discount.percentage.toString());
   };
 
-  const handleEditSave = (discount: Discount) => {
+  const handleEditSave = (discount: DiscountViewModel) => {
     const newPercentage = parseFloat(editValue);
     if (newPercentage >= 0 && newPercentage <= 100) {
       onUpdate({
@@ -65,7 +65,10 @@ export const DiscountsTable: FC<DiscountsTableProps> = ({
     setEditValue('');
   };
 
-  const handleKeyPress = (event: React.KeyboardEvent, discount: Discount) => {
+  const handleKeyPress = (
+    event: React.KeyboardEvent,
+    discount: DiscountViewModel,
+  ) => {
     if (event.key === 'Enter') {
       handleEditSave(discount);
     } else if (event.key === 'Escape') {
@@ -173,11 +176,7 @@ export const DiscountsTable: FC<DiscountsTableProps> = ({
                       size="small"
                     />
                   </TableCell>
-                  {!isMobile && (
-                    <TableCell>
-                      {discount.createdDate.toLocaleDateString()}
-                    </TableCell>
-                  )}
+                  {!isMobile && <TableCell>{discount.createdDate}</TableCell>}
                   <TableCell>
                     <Box sx={{ display: 'flex', gap: 1 }}>
                       <Tooltip title={discount.active ? 'Disable' : 'Enable'}>

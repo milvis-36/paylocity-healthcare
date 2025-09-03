@@ -1,6 +1,6 @@
+import { Employee } from '@/domain/entities';
 import { EmployeeDetail } from '@/domain/viewmodels';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Employee } from '../../domain/entities';
 import { employeeKeys } from '../queryKeys';
 
 export const useEmployeeDependentsQuery = (options: {
@@ -13,7 +13,6 @@ export const useEmployeeDependentsQuery = (options: {
   return useQuery({
     queryKey: employeeKeys.employeeDependents(employeeId),
     queryFn: (): EmployeeDetail['dependents'] => {
-      // Zkus najít data v preview cache
       const previewDependents = queryClient.getQueryData<
         EmployeeDetail['dependents']
       >(employeeKeys.employeeDependents(employeeId));
@@ -22,16 +21,15 @@ export const useEmployeeDependentsQuery = (options: {
         return previewDependents;
       }
 
-      // Pokud nejsou v preview cache, vezmi z hlavní cache
       const employeeDetail = queryClient.getQueryData<EmployeeDetail>(
         employeeKeys.detail(employeeId),
       );
 
-      // asi promise
+      //TODO: promise
       return employeeDetail?.dependents ?? [];
     },
     enabled: !!employeeId && enabled,
-    staleTime: 0, // Vždy fresh data pro live preview
+    staleTime: 0,
     refetchOnWindowFocus: false,
     refetchOnMount: false,
   });

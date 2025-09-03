@@ -1,5 +1,6 @@
 'use client';
 
+import { CostCalculator } from '@/domain/services/CostCalculator';
 import { DependentDetail, EmployeeDetail } from '@/domain/viewmodels';
 import { formatCurrency } from '@/utils';
 import {
@@ -29,7 +30,6 @@ import {
   Typography,
 } from '@mui/material';
 import { FC } from 'react';
-import { CostCalculator } from '../../../domain/services/CostCalculator';
 import { CostDiff } from './CostDiff';
 
 interface BenefitsInformationProps {
@@ -230,10 +230,9 @@ export const BenefitsInformation: FC<BenefitsInformationProps> = ({
                     <TableCell align="center" sx={{ fontWeight: 'medium' }}>
                       <Stack>
                         {formatCurrency(
-                          costCalculator.calculateDependentCosts({
-                            dependentCost: employee.benefitsCost.dependentCosts,
-                            dependents: [dependent],
-                          }).totalDependentCosts,
+                          liveCost.dependentsCost.find(
+                            (item) => item.dependent.id === dependent.id,
+                          )?.cost,
                         )}
                         {dependent.discountPercentage > 0 && (
                           <Typography variant="caption" color="text.secondary">
@@ -245,9 +244,9 @@ export const BenefitsInformation: FC<BenefitsInformationProps> = ({
                     </TableCell>
                     <TableCell align="center" sx={{ fontWeight: 'medium' }}>
                       {formatCurrency(
-                        employee.benefitsCost.dependentCosts /
-                          Math.max(employee.dependents.length, 1) /
-                          employee.paychecksPerYear,
+                        (liveCost.dependentsCost.find(
+                          (item) => item.dependent.id === dependent.id,
+                        )?.cost ?? 0) / employee.paychecksPerYear,
                       )}
                     </TableCell>
                   </TableRow>

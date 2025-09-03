@@ -1,6 +1,6 @@
+import { CONSTANTS } from '@/constants';
 import { Stack, TextField } from '@mui/material';
 import { FC } from 'react';
-import { CONSTANTS } from '../../../constants';
 
 export type Step3Props = {
   minimumEmployees: number;

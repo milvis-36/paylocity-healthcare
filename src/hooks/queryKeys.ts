@@ -1,18 +1,8 @@
-/**
- * Query Key Factory for React Query
- * Based on TkDodo's best practices: https://tkdodo.eu/blog/effective-react-query-keys
- */
-
-import { Employee } from '../domain/entities';
+import { Employee } from '@/domain/entities';
 
 export const employeeKeys = {
   all: ['employees'] as const,
   lists: () => [...employeeKeys.all, 'list'] as const,
-  // list: (filters?: Record<string, unknown>) =>
-  //   filters
-  //     ? ([...employeeKeys.lists(), { filters }] as const)
-  //     : employeeKeys.lists(),
-  // details: () => [...employeeKeys.all, 'detail'] as const,
   detail: (id: Employee['id']) => [...employeeKeys.all, 'detail', id] as const,
   employeeDependents: (id: Employee['id']) =>
     [

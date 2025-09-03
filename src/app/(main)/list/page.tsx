@@ -1,7 +1,7 @@
 'use client';
 
 import { EmployeeCard, EmployeeDetailDrawer } from '@/components/clients';
-import { EmployeeDetail, EmployeeInfo } from '@/domain/viewmodels';
+import { EmployeeInfo } from '@/domain/viewmodels';
 import { useEmployeeInfosQuery } from '@/hooks';
 import { Add as AddIcon, Refresh as RefreshIcon } from '@mui/icons-material';
 import {
@@ -45,12 +45,6 @@ const ListPage: FC = () => {
 
   const handleAddEmployee = () => {
     router.push('/add-employee');
-  };
-
-  const handleEditEmployee = (employee: EmployeeDetail) => {
-    // In real app, this would navigate to edit page or open edit modal
-    console.log('Edit employee:', employee);
-    // router.push(`/edit-employee/${employee.id}`);
   };
 
   if (isLoading) {

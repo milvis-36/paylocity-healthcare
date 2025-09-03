@@ -1,6 +1,6 @@
+import { CONSTANTS } from '@/constants';
 import { InputAdornment, Stack, TextField } from '@mui/material';
 import { FC } from 'react';
-import { CONSTANTS } from '../../../constants';
 
 export type Step2Props = {
   defaultEmployeeBenefitsCost: number;

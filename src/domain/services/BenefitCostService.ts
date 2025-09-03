@@ -1,6 +1,6 @@
+import { Database } from '@/db';
+import { benefitCosts } from '@/db/schema';
 import { desc, isNull } from 'drizzle-orm';
-import { Database } from '../../db/db';
-import { benefitCosts } from '../../db/schema';
 import { BenefitCost as BenefitCostEntity } from '../entities';
 import { BenefitCostCreate } from '../viewmodels/BenefitCostViewModels';
 import { DateTimeService } from './DateTimeService';
@@ -63,25 +63,17 @@ export class BenefitCostService {
   }
 
   async getCurrentBenefitCosts(nowParam?: Date): Promise<BenefitCostEntity> {
-    const { nowDate, nowIso } = this.dateTimeService.getNow();
-    const now = nowParam ?? nowDate;
+    const { nowIso } = this.dateTimeService.getNow();
+    const now = nowIso ?? nowParam?.toISOString();
 
     const row = await this.db.query.benefitCosts.findFirst({
       where: (benefitCosts, { and, isNull, lte }) =>
-        and((isNull(benefitCosts.validTo), lte(benefitCosts.validTo, nowIso))),
+        and(isNull(benefitCosts.validTo), lte(benefitCosts.validFrom, now)),
       orderBy: [desc(benefitCosts.validFrom)],
     });
 
     if (!row) {
-      return new BenefitCostEntity(
-        generateId(),
-        1000,
-        500,
-        'USD',
-        now,
-        now,
-        undefined,
-      );
+      throw new Error('No active benefit cost found');
     }
 
     return new BenefitCostEntity(

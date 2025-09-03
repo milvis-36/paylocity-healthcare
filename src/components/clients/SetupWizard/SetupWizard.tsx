@@ -1,3 +1,4 @@
+import { CONSTANTS } from '@/constants';
 import {
   Alert,
   Button,
@@ -10,7 +11,6 @@ import {
   Typography,
 } from '@mui/material';
 import { FC, useActionState, useCallback, useEffect, useState } from 'react';
-import { CONSTANTS } from '../../../constants';
 import { Step1 } from './Step1';
 import { Step2 } from './Step2';
 import { Step3 } from './Step3';
