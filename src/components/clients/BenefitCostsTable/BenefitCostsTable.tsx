@@ -34,14 +34,18 @@ export const BenefitCostsTable: FC<BenefitCostsTableProps> = ({
     <Box sx={{ p: 2 }}>
       <TableContainer component={Paper} variant="outlined">
         <Table size={isMobile ? 'small' : 'medium'}>
+          <caption>
+            Benefit costs overview showing employee and dependent costs with
+            validity periods
+          </caption>
           <TableHead>
             <TableRow>
-              <TableCell>Employee Cost</TableCell>
-              <TableCell>Dependent Cost</TableCell>
-              <TableCell>Currency</TableCell>
-              {!isMobile && <TableCell>Valid From</TableCell>}
-              {!isMobile && <TableCell>Valid To</TableCell>}
-              {!isMobile && <TableCell>Created</TableCell>}
+              <TableCell scope="col">Employee Cost</TableCell>
+              <TableCell scope="col">Dependent Cost</TableCell>
+              <TableCell scope="col">Currency</TableCell>
+              {!isMobile && <TableCell scope="col">Valid From</TableCell>}
+              {!isMobile && <TableCell scope="col">Valid To</TableCell>}
+              {!isMobile && <TableCell scope="col">Created</TableCell>}
             </TableRow>
           </TableHead>
           <TableBody>

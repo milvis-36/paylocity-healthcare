@@ -77,14 +77,17 @@ export const DiscountsTable: FC<DiscountsTableProps> = ({
     <Box sx={{ p: 2 }}>
       <TableContainer component={Paper} variant="outlined">
         <Table size={isMobile ? 'small' : 'medium'}>
+          <caption>
+            Discount codes with percentages and status information
+          </caption>
           <TableHead>
             <TableRow>
-              <TableCell>Code</TableCell>
-              {!isMobile && <TableCell>Description</TableCell>}
-              <TableCell>Percentage</TableCell>
-              <TableCell>Status</TableCell>
-              {!isMobile && <TableCell>Created</TableCell>}
-              <TableCell>Actions</TableCell>
+              <TableCell scope="col">Code</TableCell>
+              {!isMobile && <TableCell scope="col">Description</TableCell>}
+              <TableCell scope="col">Percentage</TableCell>
+              <TableCell scope="col">Status</TableCell>
+              {!isMobile && <TableCell scope="col">Created</TableCell>}
+              <TableCell scope="col">Actions</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>

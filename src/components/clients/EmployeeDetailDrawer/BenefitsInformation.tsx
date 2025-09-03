@@ -130,13 +130,27 @@ export const BenefitsInformation: FC<BenefitsInformationProps> = ({
           </Typography>
           <TableContainer>
             <Table size="small">
+              <caption>
+                Benefits cost breakdown showing annual and per-paycheck costs
+                for employee and dependents
+              </caption>
               <TableHead>
                 <TableRow sx={{ bgcolor: 'grey.50' }}>
-                  <TableCell sx={{ fontWeight: 'medium' }}>Person</TableCell>
-                  <TableCell align="center" sx={{ fontWeight: 'medium' }}>
+                  <TableCell scope="col" sx={{ fontWeight: 'medium' }}>
+                    Person
+                  </TableCell>
+                  <TableCell
+                    scope="col"
+                    align="center"
+                    sx={{ fontWeight: 'medium' }}
+                  >
                     Per Year
                   </TableCell>
-                  <TableCell align="center" sx={{ fontWeight: 'medium' }}>
+                  <TableCell
+                    scope="col"
+                    align="center"
+                    sx={{ fontWeight: 'medium' }}
+                  >
                     Per Paycheck
                   </TableCell>
                 </TableRow>

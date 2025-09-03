@@ -261,18 +261,27 @@ export const DependentsSection: FC<DependentsSectionProps> = ({
                   sx={{ display: { xs: 'none', md: 'block' } }}
                 >
                   <Table size="small">
+                    <caption>
+                      List of employee dependents with edit and delete actions
+                    </caption>
                     <TableHead>
                       <TableRow>
-                        <TableCell sx={{ fontWeight: 'bold', width: '60px' }}>
+                        <TableCell
+                          scope="col"
+                          sx={{ fontWeight: 'bold', width: '60px' }}
+                        >
                           #
                         </TableCell>
-                        <TableCell sx={{ fontWeight: 'bold' }}>
+                        <TableCell scope="col" sx={{ fontWeight: 'bold' }}>
                           First Name
                         </TableCell>
-                        <TableCell sx={{ fontWeight: 'bold' }}>
+                        <TableCell scope="col" sx={{ fontWeight: 'bold' }}>
                           Last Name
                         </TableCell>
-                        <TableCell sx={{ fontWeight: 'bold', width: '60px' }}>
+                        <TableCell
+                          scope="col"
+                          sx={{ fontWeight: 'bold', width: '60px' }}
+                        >
                           Actions
                         </TableCell>
                       </TableRow>
