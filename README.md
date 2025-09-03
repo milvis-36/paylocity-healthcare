@@ -1,6 +1,74 @@
 # Paylocity Healthcare Benefits Calculator
 
-**Last Updated**: 2024-12-19
+> TLDR: Use `docker-compose up` to start the application, or `npm run dev` for development if you have Node.js 22 installed.
+>
+> The application will take care of the database, you don't need to worry about it. There is a UI wizard for setting up the application.
+>
+> The application was created with AI assistance, but architecture and UX was designed by me.
+
+# Interesting points
+
+- The application follows Clean Architecture and a simplified form of Domain-Driven Design (e.g., without the repository pattern) while preserving the core ideas.
+- It is a full-stack application built with Material UI, Next.js, and Drizzle ORM.
+- It is designed to leverage SSR.
+- It is containerized with Docker.
+- It uses React Query for state management and leverages React Server Components and Server Actions for server-side rendering.
+- It uses React Hook Form for form handling.
+- It uses Zod for validation.
+- It is styled with the Paylocity theme.
+- It adheres to accessibility best practices.
+- It has a responsive design.
+
+## Trade-offs & Design Decisions
+
+### Performance vs. Consistency
+- **Discounts calculated at entity-creation time**: Improves performance by avoiding real-time calculations, but means discount changes don't affect existing employees until they're updated.
+- **Benefit cost captured at employee creation**: Similar performance benefit, but requires manual updates when benefit costs change.
+- **Shared calculation code**: Ensures consistency between client and server while enabling optimistic updates for better UX.
+
+### Architecture Simplifications
+- **Simplified DDD**: Services use Drizzle ORM directly instead of repository pattern to reduce complexity and boilerplate code.
+- **No transactions**: Simplified for this use case, but could be problematic in high-concurrency scenarios.
+- **SQLite over PostgreSQL**: Chosen for simplicity and single-user deployment, but limits scalability.
+
+### Technology Choices
+- **Next.js App Router**: Chosen for SSR capabilities and modern React patterns, but adds complexity compared to traditional SPA.
+- **Material-UI**: Provides consistent design system and accessibility, but adds bundle size.
+- **TanStack Query**: Excellent for server state management, but adds learning curve.
+- **Drizzle ORM**: Type-safe and lightweight, but less mature than Prisma.
+
+### UX Decisions
+- **Server-side rendering**: Improves initial load time and SEO, but adds server complexity.
+- **Setup wizard**: Guides users through initial configuration, but adds complexity to the codebase.
+
+## Implementation Comments
+
+### Code Organization
+- **Domain-driven structure**: Business logic is separated from infrastructure concerns, making the codebase more maintainable and testable.
+- **Shared validation schemas**: Zod schemas are shared between client and server to ensure data consistency.
+- **Custom hooks pattern**: TanStack Query hooks are organized by feature, providing a clean API for components.
+
+### Error Handling Strategy
+- **Graceful degradation**: Components use error boundaries to prevent crashes and provide fallback UI.
+- **User-friendly messages**: Error messages are designed to be actionable for end users.
+- **Development debugging**: Detailed error information is available in development mode.
+
+### State Management Approach
+- **Server state separation**: TanStack Query handles server state, React hooks handle local UI state.
+- **Optimistic updates**: Mutations provide immediate feedback while maintaining data consistency.
+- **Cache invalidation**: Strategic cache updates ensure UI stays in sync with server state.
+
+### Testing Philosophy
+- **Business logic focus**: Unit tests primarily cover domain services and calculation logic.
+
+## Extension points
+- Discounts can be added or removed; they are not hard-coded. Their values are stored in the database, and the logic to apply them lives in the code.
+- The current benefit cost is stored in the database and can be updated.
+- The calculation logic could consider start and end dates for the benefit cost.
+
+---
+
+**Last Updated**: 2025-09-03
 
 Next.js application for managing employees, dependents, and calculating healthcare benefits with Docker support. Built with clean architecture principles, domain-driven design, and comprehensive testing.
 
@@ -121,6 +189,9 @@ npm run test:coverage
 ## 🛠️ Development Commands
 
 ```bash
+# Install dependencies
+npm install
+
 # Development server
 npm run dev
 
